@@ -1,0 +1,102 @@
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const API = "https://www.aparatsport.ir/api/fa/v1/sport/sport";
+const VIDEO_KEYS = ["aparat_vip_video", "aparat_sport_video", "aparat_sport_plus_video", "sport_last_football_video", "sport_last_other_video"];
+const DATE_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+});
+const output = process.argv[2] ?? process.cwd();
+
+async function fetchFeed(action, params = {}) {
+  const query = new URLSearchParams({ device_type: "website", ...params });
+  const response = await fetch(`${API}/${action}?${query}`, {
+    headers: { accept: "application/json", "user-agent": "aparatsport-feed-publisher/1.0" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`${action} returned HTTP ${response.status}`);
+  const payload = await response.json();
+  return payload?.data ?? payload;
+}
+
+async function readPrevious(file) {
+  try {
+    return await readFile(join(output, file), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return "";
+    throw error;
+  }
+}
+
+async function publish(file, data, previous) {
+  const body = JSON.stringify(data) + "\n";
+  if (body === previous) return;
+  const path = join(output, file);
+  const temporary = `${path}.${process.pid}.tmp`;
+  await writeFile(temporary, body);
+  await rename(temporary, path);
+}
+
+function currentGroups(groups, date, yesterday) {
+  if (!Array.isArray(groups)) return [];
+  return groups.map((group) => {
+    const matches = Array.isArray(group?.match_detail) ? group.match_detail : [];
+    return {
+      title: group?.title ?? "",
+      type: group?.type ?? "match",
+      match_detail: matches.filter((match) => {
+        const starts = typeof match?.start_time === "string" && match.start_time.slice(0, 10);
+        return match?.uuid && (starts === date || (group?.type === "live" && starts === yesterday));
+      }),
+    };
+  }).filter((group) => group.match_detail.length > 0);
+}
+
+async function refreshToday() {
+  const instant = new Date();
+  const date = DATE_FORMAT.format(instant);
+  const yesterday = DATE_FORMAT.format(new Date(instant.getTime() - 86_400_000));
+  let groups = [];
+  try {
+    const home = await fetchFeed("get_home_data");
+    groups = currentGroups(home?.match, date, yesterday);
+  } catch (error) {
+    console.warn(`Home feed unavailable: ${error.message}`);
+  }
+  if (!groups.length) {
+    const matches = await fetchFeed("get_match_list_data", { date });
+    groups = currentGroups([{ title: "برنامه پخش امروز", type: "match", match_detail: matches }], date, yesterday);
+  }
+  if (!groups.length) throw new Error("No current matches returned; keeping the previous today.json.");
+
+  const file = "today.json";
+  const previous = await readPrevious(file);
+  if (previous && !groups.some((group) => group.type === "live")) {
+    const before = JSON.parse(previous);
+    const unchanged = Array.isArray(before) && before.every((group) => group.feed_updated_at) &&
+      JSON.stringify(before.map(({ feed_updated_at, ...group }) => group)) === JSON.stringify(groups);
+    if (unchanged) return;
+  }
+  const published = new Date().toISOString();
+  await publish(file, groups.map((group) => ({ ...group, feed_updated_at: published })), previous);
+  console.log(`Published ${groups.reduce((total, group) => total + group.match_detail.length, 0)} matches for ${date}.`);
+}
+
+async function refreshVideos() {
+  const data = await fetchFeed("get_sport_video_list");
+  const videos = Object.fromEntries(VIDEO_KEYS.map((key) => [
+    key,
+    Array.isArray(data?.[key]) ? data[key].filter((video) => /^[a-z0-9_-]+$/i.test(video?.uid ?? "")) : [],
+  ]));
+  const count = Object.values(videos).reduce((total, group) => total + group.length, 0);
+  if (!count) throw new Error("No videos returned; keeping the previous videos.json.");
+  const file = "videos.json";
+  await publish(file, videos, await readPrevious(file));
+  console.log(`Checked ${count} videos.`);
+}
+
+const results = await Promise.allSettled([refreshToday(), refreshVideos()]);
+for (const result of results) {
+  if (result.status === "rejected") console.error(result.reason.message);
+}
+if (results.every((result) => result.status === "rejected")) process.exitCode = 1;
