@@ -1,12 +1,7 @@
 name: Refresh Aparat Sport feeds
 
 on:
-  schedule:
-    - cron: '3-59/10 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/refresh-feeds.yml', 'scripts/refresh-feeds.mjs']
 
 permissions:
   contents: write
