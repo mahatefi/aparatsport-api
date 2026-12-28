@@ -58,6 +58,7 @@ export function normalizeMatch(match) {
     id: text(match.id),
     uuid: text(match.uuid),
     title: text(match.title),
+    sport: text(match.f_tag_name?.[0]),
     league: text(match.league_f_tag_name ?? match.f_tag_name?.[1]),
     team1: text(match.team1_name),
     team2: text(match.team2_name),
@@ -157,7 +158,8 @@ export function normalizeVideos(data) {
     ...groups.flatMap((group) => group.videos.filter((video) => HIGHLIGHT_TITLE.test(video.title))),
     ...from("aparat_vip_video"),
   ]).sort(newestFirst);
-  return highlights.length ? { groups, highlights } : { groups };
+  const exclusive = unique(from("aparat_vip_video").filter(v=>!HIGHLIGHT_TITLE.test(v.title)));
+  return { groups, ...(highlights.length && {highlights}), ...(exclusive.length && {exclusive}) };
 }
 
 export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls }) {

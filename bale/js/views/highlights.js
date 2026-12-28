@@ -1,3 +1,5 @@
+import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js";
+import { go } from "../router.js";
 import { api } from "../api.js";
 import { loadVideos, state } from "../core.js";
 import { updatedLabel } from "../format.js";
@@ -19,7 +21,8 @@ export function highlightsView(container) {
   // The player pins to the top while the list scrolls, so the tabs step aside while it is open.
   const player = createPlayer({ onOpen: (open) => tabs.classList.toggle("is-set-aside", open) });
 
-  container.append(h("section", { class: "page" }, player.el, tabs, note, grid));
+  const reelBar = h("div",{class:"fan-actions"});
+  container.append(h("section", { class: "page" }, player.el, tabs,reelBar, note, grid));
 
   let activeKey = null;
   let active = true;
@@ -31,6 +34,15 @@ export function highlightsView(container) {
       const on = tab.dataset.key === key;
       tab.classList.toggle("is-active", on);
       tab.setAttribute("aria-pressed", String(on));
+    }
+    reelBar.replaceChildren();
+    if (group?.videos.length) {
+      const videos = group.videos;
+      const resume = videos.findIndex(v=>v.uid===fan.history[0]?.uid);
+      const reel = actionButton("تماشای عمودی",()=>go("reels",{videos}),"hot");
+      reel.dataset.track = "reels";
+      reelBar.append(reel);
+      if(resume>=0) reelBar.append(actionButton("ادامه از آخرین ویدیو",()=>go("reels",{videos,index:resume})));
     }
     grid.replaceChildren(...(group?.videos.length
       ? group.videos.map((video) => videoCard(video, player.play))
@@ -73,7 +85,8 @@ function createPlayer({ onOpen } = {}) {
   const siteLink = externalLink("https://www.aparatsport.ir", "player__link",
     icon("external", { class: "icon icon--flip" }), "تماشا در آپارات اسپرت");
   siteLink.dataset.track = "video_site";
-  const el = h("div", { class: "player", hidden: true }, frame,
+  const tools = h("div",{class:"fan-actions"});
+  const el = h("div", { class: "player", hidden: true }, frame,tools,
     h("div", { class: "player__bar" }, title, siteLink,
       h("button", { class: "icon-btn", type: "button", "aria-label": "بستن پخش‌کننده", onclick: () => stop() }, icon("x"))));
 
@@ -92,7 +105,9 @@ function createPlayer({ onOpen } = {}) {
     el.hidden = false;
     onOpen?.(true);
     frame.classList.remove("is-ready");
-    title.textContent = video.title;
+    remember("history",video);
+    title.textContent = cleanTitle(video.title);
+    tools.replaceChildren(saveButton(video),saveButton(video,"likes"),actionButton("اشتراک",()=>share(cleanTitle(video.title),video.watchUrl)));
     siteLink.href = video.watchUrl;
     showStatus(h("span", { class: "spinner" }), h("p", {}, "در حال آماده‌سازی پخش…"));
     window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
@@ -107,7 +122,7 @@ function createPlayer({ onOpen } = {}) {
     if (id !== request) return;
     if (result?.available === false) return unavailable();
 
-    const iframe = playerFrame(`پخش ${video.title}`);
+    const iframe = playerFrame(`پخش ${cleanTitle(video.title)}`);
     iframe.onload = () => {
       if (id !== request) return;
       clearTimeout(timer);

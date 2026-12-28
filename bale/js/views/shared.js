@@ -1,3 +1,4 @@
+import { cleanTitle, fan } from "../fan.js";
 import { durationLabel } from "../format.js";
 import { openLink } from "../tg.js";
 import { h, icon } from "../ui.js";
@@ -24,14 +25,15 @@ export function sectionHead(title, { chip, moreLabel, onMore, track } = {}) {
 
 /** One video: poster, length, title and when it was posted. The whole card starts it. */
 export function videoCard(video, play) {
+  const title = cleanTitle(video.title);
   const img = h("img", { src: video.posterSmall || video.poster, alt: "", loading: "lazy", decoding: "async" });
   img.addEventListener("error", () => img.remove(), { once: true });
-  return h("button", { class: "video-card", type: "button", dataset: { track: "video_card" }, "aria-label": `پخش ${video.title}`, onclick: () => play(video) },
+  return h("button", { class: "video-card", type: "button", dataset: { track: "video_card" }, "aria-label": `پخش ${title}`, onclick: () => play(video) },
     h("span", { class: "video-card__thumb" },
-      img,
+      fan.spoiler ? null : img,
       h("span", { class: "video-card__play" }, icon("play", { filled: true })),
       video.duration ? h("span", { class: "video-card__duration" }, durationLabel(video.duration)) : null),
-    h("span", { class: "video-card__title" }, video.title),
+    h("span", { class: "video-card__title" }, title),
     h("span", { class: "video-card__meta" },
       video.reporter ? h("span", { class: "reporter-tag" }, icon("mic"), video.reporter) : null,
       video.postedLabel ? h("span", {}, video.postedLabel) : null));

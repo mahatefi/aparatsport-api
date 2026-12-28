@@ -1,0 +1,510 @@
+import {
+  actionButton as button,
+  bell,
+  canVote,
+  choices,
+  cleanTitle,
+  fan,
+  fanApi,
+  gameRow,
+  poll,
+  reminderControls,
+  saveButton,
+  saveFan,
+  share,
+  toast,
+  toggle,
+  remember,
+} from "../fan.js";
+import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js";
+import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js";
+import { api } from "../api.js";
+import { go } from "../router.js";
+import { h, openSheet, emptyState } from "../ui.js";
+import { externalLink, playerFrame, sectionHead, videoCard } from "./shared.js";
+
+const box = (title, ...items) => h("section", { class: "fan-box" }, h("h3", {}, title), ...items);
+const note = (text) => h("p", { class: "fan-note" }, text);
+const actions = (...items) => h("div", { class: "fan-actions" }, ...items);
+const unique = (values) => [...new Set(values.filter((name) => name && name !== "غیره"))];
+const matches = () => dayMatches(state.today);
+const allVideos = () => state.videos?.groups.flatMap((group) => group.videos) || [];
+const play = (video) => {
+  state.pendingVideo = video;
+  go("highlights");
+};
+const videoStrip = (videos) =>
+  h(
+    "div",
+    { class: "strip" },
+    videos.map((v) => videoCard(v, play)),
+  );
+
+export function liveView(container) {
+  const page = h("section", { class: "page fan-page" }, note("دریافت پخش‌های زنده…"));
+  container.append(page);
+  function draw() {
+    const live = matches().filter((m) => matchStatus(m) === "live");
+    const soon = matches().filter((m) => matchStatus(m) === "soon");
+    page.replaceChildren(
+      ...live.map((m) =>
+        h(
+          "article",
+          { class: "fan-box" },
+          m.poster && !fan.spoiler ? h("img", { class: "match-cover", src: m.poster, alt: "" }) : null,
+          h("h2", {}, cleanTitle(matchTitle(m))),
+          button("● تماشای زنده", () => go("watch", { match: m }), "hot"),
+          button("مرکز مسابقه", () => go("match", { match: m })),
+        ),
+      ),
+    );
+    if (!live.length)
+      page.append(
+        emptyState({
+          icon: "tv",
+          title: state.todayFailed ? "پخش‌ها دریافت نشد" : "فعلاً پخش زنده‌ای نداریم",
+          action: ["تازه‌سازی", refresh],
+        }),
+      );
+    if (soon.length) page.append(box("پخش‌های بعدی", soon.map(gameRow)));
+  }
+  const refresh = () => loadToday().catch(() => {});
+  if (state.today) draw();
+  document.addEventListener("today", draw);
+  refresh();
+  const timer = setInterval(refresh, 60000);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("today", draw);
+  };
+}
+
+function teamPicker() {
+  const defaults = [
+    "استقلال",
+    "پرسپولیس",
+    "تراکتور",
+    "سپاهان",
+    "ایران",
+    "رئال مادرید",
+    "بارسلونا",
+    "لیورپول",
+    "آرسنال",
+    "چلسی",
+    "منچستر یونایتد",
+    "بایرن مونیخ",
+  ];
+  const teams = unique([...fan.teams, ...defaults, ...matches().flatMap((g) => [g.team1, g.team2])]);
+  const list = h("div");
+  const render = () =>
+    list.replaceChildren(
+      choices(
+        fan.teams,
+        teams.map((t) => [t, t]),
+        saveFan,
+      ),
+    );
+  render();
+  const input = h("input", { placeholder: "نام تیم دیگر", maxlength: 60 });
+  const add = () => {
+    const team = input.value.trim();
+    if (!team || fan.teams.includes(team)) return;
+    if (!teams.includes(team)) teams.unshift(team);
+    fan.teams.push(team);
+    input.value = "";
+    render();
+    saveFan();
+  };
+  return box(
+    "تیم‌های من",
+    list,
+    actions(input, button("افزودن", add)),
+    h("h3", {}, "ورزش‌های محبوب"),
+    choices(
+      fan.sports,
+      ["فوتبال", "والیبال", "بسکتبال", "تنیس", "دارت", "اسنوکر"].map((s) => [s, s]),
+      saveFan,
+    ),
+  );
+}
+
+export function profileView(container, { section } = {}) {
+  const page = h("section", { class: "page fan-page" });
+  container.append(page);
+  const draw = () => {
+    const games = fan.recent;
+    const reminders = Object.keys(fan.alerts).map((id) => {
+      const match = [...matches(), ...fan.recent].find((m) => m.uuid === id);
+      return h(
+        "div",
+        { class: "fan-game" },
+        match ? gameRow(match) : note(id),
+        button("لغو", () => {
+          delete fan.alerts[id];
+          saveFan();
+          draw();
+        }),
+      );
+    });
+    const daily = h("input", { type: "time", value: fan.daily || "10:00", "aria-label": "ساعت تهران" });
+    const alertBox = box(
+      "یادآورهای من",
+      note("برای همهٔ تیم‌ها و گزارشگرهای دنبال‌شده"),
+      reminderControls(),
+      ...reminders,
+      h("h3", {}, "بسته روزانه · ساعت تهران"),
+      fan.active && fan.connected
+        ? actions(
+            daily,
+            button("ثبت ساعت", () => {
+              if (daily.value) {
+                fan.daily = daily.value;
+                saveFan();
+                draw();
+              }
+            }),
+            fan.daily
+              ? button("خاموش کردن", () => {
+                  fan.daily = "";
+                  saveFan();
+                  draw();
+                })
+              : null,
+          )
+        : null,
+      note(fan.daily ? "ارسال روزانه در " + fa(fan.daily) : "ارسال روزانه خاموش است"),
+    );
+    const picker = teamPicker();
+    const reporters = unique([
+      ...fan.reporters,
+      ...matches()
+        .filter((m) => m.persianReporter)
+        .map((g) => g.reporter),
+      ...allVideos().map((v) => v.reporter),
+    ]);
+    const user = state.user;
+    page.replaceChildren(
+      h(
+        "div",
+        { class: "fan-identity" },
+        user ? avatarEl(user) : null,
+        h("b", {}, user ? displayName(user) : "پروفایل من"),
+        note(fan.connected ? "متصل به بازو" : "ذخیره روی این دستگاه"),
+      ),
+      button(
+        fan.spoiler ? "🙈 بدون اسپویل روشن است" : "فعال کردن حالت بدون اسپویل",
+        () => {
+          fan.spoiler = !fan.spoiler;
+          saveFan();
+          draw();
+        },
+        fan.spoiler ? "hot" : "",
+      ),
+      picker,
+      alertBox,
+      box(
+        "گزارشگرها",
+        reporters.length
+          ? actions(reporters.map((name) => button(name, () => reporter(name))))
+          : note("هنوز گزارشی ثبت نشده"),
+      ),
+      box("مسابقات ذخیره‌شده", fan.saved.length ? fan.saved.map(gameRow) : note("از مرکز مسابقه بازی ذخیره کن")),
+      ...[
+        ["videos", "بعداً می‌بینم"],
+        ["likes", "پسندیده‌ها"],
+        ["history", "تاریخچهٔ ویدیوها"],
+      ].map(([key, title]) => box(title, fan[key].length ? videoStrip(fan[key]) : note("هنوز ویدیویی اینجا نیست"))),
+      box("مسابقات اخیر", games.length ? fan.recent.slice(0, 10).map(gameRow) : null),
+    );
+    const focus = section === "teams" ? picker : alertBox;
+    if (section) requestAnimationFrame(() => focus.scrollIntoView({ block: "start" }));
+    section = null;
+  };
+  draw();
+  if (!state.today || !state.videos)
+    Promise.allSettled([loadToday(), loadVideos()]).then(() => {
+      if (page.isConnected && !page.contains(document.activeElement)) draw();
+    });
+}
+
+export async function reporter(name) {
+  const content = h("div", { class: "fan-page" });
+  const dismiss = openSheet({ title: name, content });
+  const follow = button("", () => {
+    toggle(fan.reporters, name);
+    saveFan();
+    label();
+  });
+  const label = () => {
+    follow.textContent = fan.reporters.includes(name) ? "✓ دنبال می‌کنم" : "دنبال کردن";
+  };
+  label();
+  content.append(follow);
+  const details = await api("/api/reporter/" + encodeURIComponent(name)).catch(() => null);
+  const games = details?.matches?.length ? details.matches : matches().filter((m) => m.reporter === name);
+  if (details?.bio?.image) content.prepend(h("img", { class: "avatar", src: details.bio.image, alt: name }));
+  if (details?.bio?.description) content.append(note(details.bio.description));
+  const rating = note(
+    details?.rating?.total
+      ? "★ " + fa(details.rating.stars.toFixed(1)) + " از " + fa(details.rating.total) + " رأی"
+      : "هنوز امتیازی ثبت نشده",
+  );
+  content.append(rating);
+  if (games.some((g) => matchStatus(g) === "past"))
+    content.append(
+      actions(
+        [1, 2, 3, 4, 5].map((n) =>
+          button("★ " + fa(n), async () => {
+            try {
+              await fanApi("rating", name, n);
+              rating.textContent = "امتیاز شما " + fa(n) + " از ۵";
+            } catch {
+              toast("برای امتیازدهی از داخل بازو وارد شو");
+            }
+          }),
+        ),
+      ),
+    );
+  for (const [title, past] of [
+    ["برنامه‌های آینده", false],
+    ["آرشیو گزارش‌ها", true],
+  ]) {
+    const selected = games.filter((g) => (matchStatus(g) === "past") === past);
+    if (selected.length)
+      content.append(
+        box(
+          title,
+          selected.map((g) =>
+            button(cleanTitle(g.title), () => {
+              dismiss();
+              setTimeout(() => go("match", { match: g }), 250);
+            }),
+          ),
+        ),
+      );
+  }
+  const clips = allVideos().filter((v) => v.reporter === name);
+  if (clips.length) content.append(videoStrip(clips));
+}
+
+const eventLabels = {
+  goal: "گل",
+  yellow_card: "کارت زرد",
+  red_card: "کارت قرمز",
+  substitution: "تعویض",
+  own_goal: "گل به خودی",
+  penalty_scored: "گل پنالتی",
+  penalty_missed: "پنالتی از دست رفت",
+};
+export function matchView(container, { match }) {
+  remember("recent", match);
+  if (fan.connected) fanApi("event", "match_open", match.title).catch(() => {});
+  const panel = h("section", { class: "page fan-page" });
+  const info = h("div", { class: "fan-box" }, note("دریافت اطلاعات مسابقه…"));
+  const date = jalaliLabel(match.startsAt.slice(0, 10));
+  const head = h(
+    "div",
+    { class: "center-hero" },
+    note(match.league),
+    h("h2", {}, cleanTitle(matchTitle(match))),
+    h("b", {}, date.weekday + " " + fa(date.day) + " " + date.month + " · " + clockLabel(match)),
+  );
+  const controls = actions(
+    saveButton(match),
+    bell(match),
+    button("اشتراک", () => share(cleanTitle(match.title), state.config.links.site + "/m/" + match.uuid)),
+  );
+  const watch = button("● تماشای زنده", () => go("watch", { match }), "hot");
+  watch.hidden = matchStatus(match) !== "live";
+  const related = matches().filter(
+    (m) => m.uuid !== match.uuid && (m.league === match.league || (m.sport && m.sport === match.sport)),
+  );
+  const extra = h("div", { class: "fan-page" });
+  const clips = allVideos().filter(
+    (v) =>
+      match.team1 &&
+      match.team2 &&
+      match.team1 !== "غیره" &&
+      match.team2 !== "غیره" &&
+      v.title.includes(match.team1) &&
+      v.title.includes(match.team2),
+  );
+
+  panel.append(head, watch, controls, info, extra);
+  if (match.reporter && match.persianReporter)
+    panel.append(button("🎙 " + match.reporter, () => reporter(match.reporter)));
+  const ballot = canVote(match) && poll(match);
+  if (ballot) panel.append(ballot);
+  if (clips.length) panel.append(box("ویدیوهای این دو تیم", videoStrip(clips.slice(0, 5))));
+  if (related.length) panel.append(box("بازی‌های مرتبط", related.map(gameRow)));
+  panel.append(
+    externalLink(
+      state.config.links.site + "/m/" + match.uuid,
+      "btn btn--ghost",
+      "صفحه و گفتگوی مسابقه در آپارات اسپرت",
+    ),
+  );
+  const cheers = box("روی سکوها", note("واکنش هواداران در دو دقیقهٔ اخیر"));
+  const board = note("");
+  const phrases = ["👏 عالی بود", "🔥 چه بازی‌ای", "😱 باورم نمی‌شه", "🧤 چه مهاری", "⚡ حمله کن", "💚 تا آخرش"];
+  async function react(value) {
+    cheers.hidden = !fan.connected || matchStatus(match) !== "live" || watch.hidden || !revealed;
+    if (cheers.hidden || document.hidden) return;
+    try {
+      const result = await fanApi("cheer", match.uuid, value);
+      board.textContent =
+        result.rows.map((row) => phrases[row.phrase] + " × " + fa(row.n)).join("   •   ") || "اولین واکنش رو ثبت کن";
+    } catch {
+      if (value !== undefined) toast("کمی صبر کن و دوباره امتحان کن");
+    }
+  }
+  cheers.hidden = true;
+  cheers.append(board, actions(phrases.map((p, i) => button(p, () => react(i)))));
+  extra.after(cheers);
+  container.append(panel);
+  let tab = "آمار";
+  let revealed = !fan.spoiler;
+  const refresh = async () => {
+    const data = await api("/api/match/" + encodeURIComponent(match.uuid), { timeoutMs: 15000 }).catch(() => null);
+    if (!panel.isConnected) return;
+    const ended =
+      /finished|^end/.test(data?.status) ||
+      (!data?.minute && data?.status !== "live" && matchStatus({ ...match, status: "" }) === "past");
+    if (ballot && (!canVote(match) || ended || data?.status === "live")) ballot.remove();
+    if (ended) watch.hidden = true;
+    else if (data?.status === "live" || matchStatus(match) === "live") watch.hidden = false;
+    extra.replaceChildren();
+    if (data?.video) {
+      const uid = data.video;
+      const link = state.config.links.site + "/v/" + uid;
+      extra.append(
+        button("تماشای خلاصه بازی", () =>
+          play({ uid, title: "خلاصه بازی " + match.title, frame: link + "/iframe", watchUrl: link }),
+        ),
+      );
+    }
+    const draw = () => {
+      if (!revealed)
+        return info.replaceChildren(
+          button("🙈 نمایش نتیجه و اتفاقات", () => {
+            revealed = true;
+            draw();
+            react();
+          }),
+        );
+      if (!data) return info.replaceChildren(note("اطلاعات مسابقه دریافت نشد"), button("تلاش دوباره", refresh));
+      const rows = h("div", { class: "fan-page" });
+      const side = (s) => (s === "home" ? match.team1 : match.team2);
+      if (tab === "آمار")
+        for (const [name, a, b, unit] of data.stats || []) {
+          const val = (n) => fa(n) + (unit === "percent" ? "٪" : "");
+          rows.append(h("div", { class: "statline" }, h("b", {}, val(a)), name, h("b", {}, val(b))));
+        }
+      if (tab === "ترکیب")
+        for (const t of data.lineups || [])
+          rows.append(
+            box(
+              side(t.side),
+              note([t.formation, t.coach].filter(Boolean).join(" · ")),
+              t.names.map(([n, name]) => h("p", {}, fa(n || ""), "  ", name)),
+            ),
+          );
+      if (tab === "اتفاقات")
+        for (const e of data.events || [])
+          rows.append(
+            h(
+              "div",
+              { class: "timeline-event" },
+              h("b", {}, fa(e.minute) + (e.extra ? "+" + fa(e.extra) : "") + "′ "),
+              eventLabels[e.type] || e.type,
+              " · ",
+              e.player,
+              e.other ? " / " + e.other : "",
+              note(side(e.side)),
+            ),
+          );
+      if (!rows.childElementCount) rows.append(note("هنوز اطلاعات این بخش منتشر نشده"));
+      info.replaceChildren(
+        data.score
+          ? h("strong", { class: "score", dir: "ltr" }, fa(data.score.join(" – ")))
+          : note("نتیجه در دسترس نیست"),
+        note(
+          [data.source, ended ? "پایان بازی" : data.minute ? "دقیقه " + fa(data.minute) : ""]
+            .filter(Boolean)
+            .join(" · "),
+        ),
+        actions(
+          ["آمار", "ترکیب", "اتفاقات"].map((name) =>
+            button(
+              name,
+              () => {
+                tab = name;
+                draw();
+              },
+              tab === name ? "hot" : "",
+            ),
+          ),
+        ),
+        rows,
+        actions(
+          (data.links || []).map((url) =>
+            externalLink(url, "fan-action", url.includes("footba11") ? "فوتبال ۱۱" : "فوتبالی"),
+          ),
+          externalLink("https://www.varzesh3.com/livescore", "fan-action", "نتایج ورزش ۳"),
+        ),
+      );
+    };
+    draw();
+  };
+  refresh();
+  const timer = setInterval(() => {
+    if (!document.hidden) refresh();
+  }, 45000);
+  const chatTimer = setInterval(() => react(), 15000);
+  react();
+  return () => {
+    clearInterval(timer);
+    clearInterval(chatTimer);
+  };
+}
+
+export function reels(container, { videos, index = 0 }) {
+  const deck = h("section", { class: "reel-deck" });
+  const cards = videos.map((video) => {
+    const frame = h("div", { class: "reel-frame" });
+    const card = h(
+      "article",
+      { class: "reel" },
+      frame,
+      h("h2", {}, cleanTitle(video.title)),
+      note(durationLabel(video.duration)),
+      actions(
+        saveButton(video),
+        saveButton(video, "likes"),
+        button("اشتراک", () => share(cleanTitle(video.title), video.watchUrl)),
+      ),
+      externalLink(video.watchUrl, "fan-action", "تماشا در سایت"),
+    );
+    deck.append(card);
+    return card;
+  });
+  container.append(deck);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const frame = entry.target.firstElementChild;
+        frame.replaceChildren();
+        if (entry.intersectionRatio < 0.65) continue;
+        const video = videos[cards.indexOf(entry.target)];
+        const iframe = playerFrame(cleanTitle(video.title));
+        iframe.src = video.frame;
+        frame.append(iframe);
+        remember("history", video);
+      }
+    },
+    { root: deck, threshold: 0.65 },
+  );
+  deck.scrollTop = index * deck.clientHeight;
+  cards.forEach((card) => observer.observe(card));
+  return () => observer.disconnect();
+}

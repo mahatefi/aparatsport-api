@@ -1,3 +1,5 @@
+import { bell } from "../fan.js";
+import { go } from "../router.js";
 import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js";
 import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey, updatedLabel } from "../format.js";
 import { h, icon, emptyState, skeleton } from "../ui.js";
@@ -65,7 +67,7 @@ export function scheduleView(container, params = {}) {
     }
     const finished = matches.filter((match) => matchStatus(match) === "past").reverse();
     return [
-      ...matches.filter((match) => matchStatus(match) !== "past").map(matchRow),
+      ...matches.filter((match) => matchStatus(match) !== "past").map(match=>h("div",{class:"match-wrap"},matchRow(match),bell(match))),
       ...(finished.length ? [h("h2", { class: "matches__divider" }, "پایان یافته"), ...finished.map(matchRow)] : []),
     ];
   }
@@ -90,7 +92,7 @@ function matchRow(match) {
   const sameAsLeague = title === match.league;
   const name = [...new Set([clockLabel(match), match.league, title].filter(Boolean))].join("، ");
   const badge = (src) => (src ? logoEl(src) : null);
-  return h("button", { class: `match-row is-${status}`, type: "button", dataset: { id: match.id || match.uuid, track: "match_row" }, "aria-label": name, onclick: () => openMatch(match) },
+  return h("button", { class: `match-row is-${status}`, type: "button", dataset: { id: match.id || match.uuid, track: "match_row" }, "aria-label": name, onclick: () => match.uuid ? go("match",{match}) : openMatch(match) },
     h("span", { class: "match-row__clock" },
       h("b", {}, clockLabel(match)),
       status === "live" ? h("span", { class: "live-pill" }, "زنده") : null,

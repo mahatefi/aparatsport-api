@@ -1,3 +1,5 @@
+import { api } from "../api.js";
+import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js";
 import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js";
 import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js";
 import { go } from "../router.js";
@@ -48,13 +50,33 @@ export function homeView(container) {
   if (state.today) drawHero();
 
   // 2. Matches being broadcast right now, by the clock rather than by what the site groups as live.
+  const favorites = h("div",{hidden:true});
+  const important = h("div",{class:"fan-page",hidden:true});
+  const programmes = h("div",{hidden:true});
+  let selection = [];
+  api("/api/selection").then(items=>{ selection=items; drawLive(); }).catch(()=>{});
   const liveSlot = h("div", { hidden: true });
   const drawLive = () => {
     const matches = dayMatches(state.today);
+    const mine = matches.filter(follows);
+    favorites.hidden = !mine.length && fan.teams.length > 0;
+    favorites.replaceChildren(...(mine.length ? [sectionHead("بازی‌های من"),...mine.map(gameRow)] :
+      [actionButton("♡  تیم‌های محبوبت را انتخاب کن",()=>go("profile",{section:"teams"}),"team-prompt")]));
+    const pinned = selection.map(item=>({item,game:matches.find(m=>m.uuid===item.uuid)})).filter(row=>row.game);
+    const picks = pinned.length ? pinned : matches.filter(m=>matchStatus(m)!=="past").sort((a,b)=>Number(b.persianReporter)-Number(a.persianReporter)).slice(0,3).map(game=>({game}));
+    const vote = [...picks.map(row=>row.game),...matches].find(canVote);
+    important.hidden = !picks.length && !vote;
+    important.replaceChildren();
+    if (picks.length) important.append(sectionHead(pinned.length?"منتخب تحریریه":"بازی‌های امشب"),
+      ...picks.map(({item,game})=>h("div",{class:"editor-pick"},
+        item?.cover && !fan.spoiler ? h("img",{class:"match-cover",src:item.cover,alt:""}) : null,
+        item?.category ? h("small",{},item.category) : null,gameRow(game),
+        item?.description && !fan.spoiler ? h("p",{},item.description) : null)));
+    if (vote) important.append(poll(vote));
     const live = matches.filter((match) => matchStatus(match) === "live");
     const upcoming = matches.filter((match) => matchStatus(match) === "soon").slice(0, 3);
     const empty = !matches.length && (state.today || state.todayFailed);
-    const showUpcoming = !live.length && featured.hidden && upcoming.length;
+    const showUpcoming = !live.length && !picks.length && featured.hidden && upcoming.length;
     liveSlot.hidden = !(live.length || showUpcoming || empty);
     if (live.length) liveSlot.replaceChildren(matchSection(live, true));
     else if (showUpcoming) liveSlot.replaceChildren(matchSection(upcoming, false));
@@ -70,6 +92,9 @@ export function homeView(container) {
   const drawStrip = () => {
     const videos = state.videos?.highlights ?? [];
     stripSlot.hidden = !(videos.length || state.videosFailed);
+    const exclusive = state.videos?.exclusive || [];
+    programmes.hidden = !exclusive.length;
+    programmes.replaceChildren(sectionHead("برنامه‌های اختصاصی"),h("div",{class:"strip"},exclusive.slice(0,8).map(v=>videoCard(v,playInHighlights))));
     if (videos.length) {
       stripSlot.replaceChildren(
         sectionHead(state.videos.stale ? "خلاصه‌ها از نسخهٔ پشتیبان" : "تازه‌ترین خلاصه‌ها",
@@ -103,12 +128,15 @@ export function homeView(container) {
         h("button", { class: "home-intro__link", type: "button", dataset: { track: "home_schedule" }, onclick: () => go("schedule") }, icon("calendar"), "برنامه")),
       featured,
       liveSlot,
-      stripSlot,
+      favorites,
       h("button", { ...block(1), class: `prize-panel${entrance ? " rise" : ""}`, type: "button", dataset: { track: "gameclub" }, "aria-label": "پیش‌بینی نتایج، ۱۰ میلیارد تومان جایزه", onclick: () => openLink(state.config.links.gameclub) },
         gameClubLogo(),
         h("span", { class: "prize-panel__kicker" }, "پیش‌بینی در گیم کلاب"),
         h("span", { class: "prize-panel__amount" }, h("span", { class: "prize-panel__number" }, "۱۰"), h("span", { class: "prize-panel__unit" }, "میلیارد تومان")),
         h("span", { class: "prize-panel__cta" }, "شرکت در پیش‌بینی", icon("chevronLeft"))),
+      important,
+      stripSlot,
+      programmes,
       h("footer", { ...block(2), class: `footer${entrance ? " rise" : ""}` },
         h("p", { class: "footer__title" }, "آپارات اسپرت رو دنبال کن"),
         h("div", { class: "footer__social" }, social("youtube", "یوتیوب"), social("instagram", "اینستاگرام")),
@@ -141,7 +169,7 @@ function slide(match, position, onSeen) {
     h("small", {}, match.league), h("b", {}, matchTitle(match)), h("small", {}, reporterName(match.reporter)));
   const card = h("button", { class: "hero__card", type: "button", dataset: { label, track: "match_poster" } },
     h("span", { class: "hero__status live-pill", hidden: true }, "تماشای زنده"));
-  if (!match.poster) {
+  if (!match.poster || fan.spoiler) {
     card.append(fallback());
     return card;
   }

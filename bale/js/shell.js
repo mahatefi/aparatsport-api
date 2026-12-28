@@ -1,8 +1,12 @@
+import { api } from "./api.js";
 import { avatarEl, displayName, loadToday, loadVideos, state } from "./core.js";
-import { fa } from "./format.js";
+import { dayMatches } from "./core.js";
+import { liveView,profileView,matchView,reels } from "./views/club.js";
+
+import { fa, matchStatus } from "./format.js";
 import { go, setRenderer } from "./router.js";
 import { initTelegram, startParam, telegramUser } from "./tg.js";
-import { closeSheet, h, icon, openSheet } from "./ui.js";
+import { closeSheet, h, icon } from "./ui.js";
 import { highlightsView } from "./views/highlights.js";
 import { homeView } from "./views/home.js";
 import { scheduleView } from "./views/schedule.js";
@@ -12,10 +16,13 @@ import { watchView } from "./views/watch.js";
 const TABS = [
   { route: "home", label: "خانه", icon: "house", view: homeView },
   { route: "schedule", label: "برنامه", icon: "calendar", title: "برنامه پخش", view: scheduleView },
+  { route:"live",label:"زنده",icon:"tv",title:"پخش زنده",view:liveView },
   { route: "highlights", label: "خلاصه‌ها", icon: "clapper", title: "خلاصه بازی‌ها", view: highlightsView },
+  { route:"profile",label:"پروفایل",icon:"profile",title:"پروفایل من",view:profileView },
 ];
 const WATCH = { route: "watch", title: "تماشای زنده", view: watchView };
 
+const DETAIL = [WATCH,{route:"match",title:"مرکز مسابقه",view:matchView},{route:"reels",title:"تماشای عمودی",view:reels}];
 let appbar = null;
 let tabbar = null;
 let viewEl = null;
@@ -36,6 +43,13 @@ export function start(config) {
   }
   document.getElementById("app").append(appbar, tabbar);
 
+  const badge = h("small",{class:"live-count",hidden:true});
+  tabbar.children[2].append(badge);
+  document.addEventListener("today",()=>{
+    const count = dayMatches(state.today).filter(m=>matchStatus(m)==="live").length;
+    badge.hidden = !count;
+    badge.textContent = fa(count);
+  });
   setRenderer(render);
   window.addEventListener("popstate", (event) => {
     if (closeSheet()) return;
@@ -43,13 +57,25 @@ export function start(config) {
   });
 
   const requested = startParam() || new URLSearchParams(location.search).get("section");
-  const route = TABS.some((tab) => tab.route === requested) ? requested : "home";
-  history.replaceState({ route, params: {} }, "");
-  render(route, {}, { entry: true });
+  const profile = ["teams","reminders"].includes(requested);
+  const route = profile ? "profile" : TABS.some(tab=>tab.route===requested) ? requested : "home";
+  const params = {section:requested};
+  history.replaceState({route,params},"");
+  render(route,params,{entry:true});
   finishBoot();
 
-  loadToday().catch(() => {});
-  loadVideos().catch(() => {});
+  loadToday().catch(()=>null).then(async data=>{
+    if (requested?.startsWith("match_")) {
+      const match = dayMatches(data).find(m=>m.uuid===requested.slice(6)) || await api("/api/match/"+encodeURIComponent(requested.slice(6))+"/summary").catch(()=>null);
+      if (match && current===route) go("match",{match});
+    }
+  }).catch(()=>{});
+  loadVideos().then(data=>{
+    if (current===route && requested?.startsWith("video_")) {
+      state.pendingVideo = [...data.groups.flatMap(g=>g.videos),...(data.highlights||[])].find(v=>v.uid===requested.slice(6));
+      go("highlights");
+    }
+  }).catch(()=>{});
 }
 
 function select(route) {
@@ -60,8 +86,8 @@ function select(route) {
 
 function render(route, params = {}, { entry = false } = {}) {
   const index = TABS.findIndex((tab) => tab.route === route);
-  const tab = route === WATCH.route ? WATCH : TABS[index] ?? TABS[0];
-  if (!entry && tab.route === current) return;
+  const tab = DETAIL.find(view=>view.route===route) ?? TABS[index] ?? TABS[0];
+  if (!entry && tab.route === current && !DETAIL.includes(tab) && !params.section) return;
 
   cleanup?.();
   cleanup = null;
@@ -70,7 +96,7 @@ function render(route, params = {}, { entry = false } = {}) {
 
   viewEl = h("main", { class: tab === WATCH ? "view view--watch" : "view", id: "view" });
   document.getElementById("app").append(viewEl);
-  tabbar.hidden = tab === WATCH;
+  tabbar.hidden = DETAIL.includes(tab);
   for (const button of tabbar.children) button.setAttribute("aria-current", button.dataset.route === tab.route ? "page" : "false");
   renderAppbar(tab);
   window.scrollTo(0, 0);
@@ -80,39 +106,23 @@ function render(route, params = {}, { entry = false } = {}) {
 function renderAppbar(tab) {
   appbar.replaceChildren();
   const heading = h("div", { class: "appbar__heading" });
-  if (tab === WATCH) heading.append(h("button", { class: "icon-btn appbar__back", type: "button", "aria-label": "بازگشت", onclick: () => history.back() }, icon("arrowRight")));
+  if (DETAIL.includes(tab)) heading.append(h("button", { class: "icon-btn appbar__back", type: "button", "aria-label": "بازگشت", onclick: () => history.back() }, icon("arrowRight")));
   if (tab.title) heading.append(h("h1", { class: "appbar__title" }, tab.title));
   else heading.append(h("span", { class: "appbar__logo" },
     h("img", { src: "./assets/brand/logo-light.png", alt: "آپارات اسپرت" })));
   appbar.append(heading);
 
+  if (!DETAIL.includes(tab)) appbar.append(h("button",{class:"icon-btn","aria-label":"یادآورها",onclick:()=>go("profile",{section:"reminders"})},"🔔"));
   const user = state.user;
-  if (!user) return; // opened outside Telegram: there is no profile to show
+  if (!user) return;
   appbar.append(
     h(
       "button",
-      { class: "profile-chip", type: "button", "aria-label": `پروفایل ${displayName(user)}`, onclick: openProfile },
+      { class: "profile-chip", type: "button", "aria-label": `پروفایل ${displayName(user)}`, onclick: ()=>go("profile") },
       avatarEl(user),
       h("span", { class: "profile-chip__text" }, h("b", {}, displayName(user)), user.username ? h("small", {}, `@${user.username}`) : null),
     ),
   );
-}
-
-function openProfile() {
-  const user = state.user;
-  if (!user) return;
-  const row = (label, value) => h("div", { class: "profile__row" }, h("span", {}, label), h("span", {}, value));
-  openSheet({
-    label: "پروفایل",
-    content: h(
-      "div",
-      { class: "profile" },
-      avatarEl(user),
-      h("div", { class: "profile__name" }, displayName(user)),
-      h("div", { class: "profile__username" }, user.username ? `@${user.username}` : "بدون نام کاربری"),
-      user.id ? h("div", { class: "profile__rows" }, row("آیدی تلگرام", fa(user.id))) : null,
-    ),
-  });
 }
 
 function finishBoot() {

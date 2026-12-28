@@ -1,3 +1,5 @@
+import { remember, cleanTitle } from "../fan.js";
+import { go } from "../router.js";
 import { checkGeo, matchTitle, matchUrl } from "../core.js";
 import { reporterName } from "../format.js";
 import { h, icon } from "../ui.js";
@@ -6,7 +8,8 @@ import { externalLink, playerFrame } from "./shared.js";
 const APP_URL = "https://www.aparatsport.ir/app";
 
 export function watchView(container, { match }) {
-  const title = matchTitle(match);
+  remember("recent",match);
+  const title = cleanTitle(matchTitle(match));
   const directUrl = matchUrl(match);
   const frame = h("div", { class: "player__frame watch__frame" });
   const notice = h("div", { class: "watch__notice", role: "status", hidden: true });
@@ -55,6 +58,7 @@ export function watchView(container, { match }) {
         ? h("span", { class: "reporter-tag" }, icon("mic"), `گزارش ${reporterName(match.reporter)}`) : null),
     frame,
     notice,
+    h("button",{class:"fan-action",onclick:()=>go("match",{match})},"آمار و ترکیب دو تیم"),
     direct,
     h("aside", { class: "watch__app" },
       h("span", { class: "watch__app-mark" }, h("img", { src: "./assets/brand/ball.svg", alt: "", width: 25, height: 25 })),

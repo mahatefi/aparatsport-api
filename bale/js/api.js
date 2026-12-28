@@ -32,9 +32,15 @@ const config = {
   },
 };
 
-export async function api(path, { timeoutMs = 4500 } = {}) {
+export async function api(path, { timeoutMs = 4500, method = "GET", body } = {}) {
   if (path === "/api/config") return config;
   const url = new URL(path, backend);
+  if (method === "POST") {
+    const response = await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body),
+      credentials:"omit",signal:AbortSignal.timeout(timeoutMs)});
+    if (!response.ok) throw new Error("account_unavailable");
+    return response.json();
+  }
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), credentials: "omit" });
     if (response.ok) {

@@ -1,3 +1,4 @@
+import { initFan } from "./fan.js";
 import { api } from "./api.js";
 import { h, icon } from "./ui.js";
 import { appPlatform } from "./tg.js";
@@ -20,6 +21,7 @@ async function main() {
   }
 
   const { start } = await import("./shell.js");
+  await initFan();
   initAnalytics();
   start(config);
 }

@@ -14,7 +14,7 @@ export function setRenderer(fn) {
 export function go(route, params = {}) {
   if (!renderer) return;
   haptic.tap();
-  if (route === "watch") history.pushState({ route, params }, "");
+  if (["watch","match","reels"].includes(route)) history.pushState({ route, params }, "");
   else history.replaceState({ route, params }, "");
   renderer(route, params);
 }

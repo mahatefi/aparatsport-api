@@ -82,7 +82,8 @@ export const matchUrl = (match) =>
 
 export function openMatch(match) {
   if (match.uuid && matchStatus(match) === "live") return go("watch", { match });
-  if (match.videoLink || match.uuid) openLink(match.videoLink || matchUrl(match));
+  if (match.uuid) return go("match",{match});
+  if (match.videoLink) openLink(match.videoLink);
 }
 
 /** Profile photo, or the first letter of the name when there is none. */
