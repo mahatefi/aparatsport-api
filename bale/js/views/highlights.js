@@ -1,10 +1,10 @@
-import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my77sywu";
-import { go } from "../router.js?v=my77sywu";
+import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my78g94e";
+import { go } from "../router.js?v=my78g94e";
 
-import { loadVideos, state } from "../core.js?v=my77sywu";
-import { updatedLabel } from "../format.js?v=my77sywu";
-import { emptyState, h, icon, skeleton } from "../ui.js?v=my77sywu";
-import { externalLink, mountHighlight, videoCard } from "./shared.js?v=my77sywu";
+import { loadVideos, state } from "../core.js?v=my78g94e";
+import { updatedLabel } from "../format.js?v=my78g94e";
+import { emptyState, h, icon, skeleton } from "../ui.js?v=my78g94e";
+import { externalLink, mountHighlight, videoCard } from "./shared.js?v=my78g94e";
 
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

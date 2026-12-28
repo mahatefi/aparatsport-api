@@ -1,16 +1,16 @@
-import { api } from "./api.js?v=my77sywu";
-import { avatarEl, displayName, loadToday, loadVideos, state } from "./core.js?v=my77sywu";
-import { dayMatches } from "./core.js?v=my77sywu";
-import { liveView,profileView,matchView,reels } from "./views/club.js?v=my77sywu";
+import { api } from "./api.js?v=my78g94e";
+import { avatarEl, displayName, loadToday, loadVideos, state } from "./core.js?v=my78g94e";
+import { dayMatches } from "./core.js?v=my78g94e";
+import { liveView,profileView,matchView,reels } from "./views/club.js?v=my78g94e";
 
-import { fa, matchStatus } from "./format.js?v=my77sywu";
-import { go, setRenderer } from "./router.js?v=my77sywu";
-import { initTelegram, startParam, telegramUser } from "./tg.js?v=my77sywu";
-import { closeSheet, h, icon } from "./ui.js?v=my77sywu";
-import { highlightsView } from "./views/highlights.js?v=my77sywu";
-import { homeView } from "./views/home.js?v=my77sywu";
-import { scheduleView } from "./views/schedule.js?v=my77sywu";
-import { watchView } from "./views/watch.js?v=my77sywu";
+import { fa, matchStatus } from "./format.js?v=my78g94e";
+import { go, setRenderer } from "./router.js?v=my78g94e";
+import { initTelegram, startParam, telegramUser } from "./tg.js?v=my78g94e";
+import { closeSheet, h, icon } from "./ui.js?v=my78g94e";
+import { highlightsView } from "./views/highlights.js?v=my78g94e";
+import { homeView } from "./views/home.js?v=my78g94e";
+import { scheduleView } from "./views/schedule.js?v=my78g94e";
+import { watchView } from "./views/watch.js?v=my78g94e";
 
 /** The app's sections, in the order the bottom bar shows them. */
 const TABS = [

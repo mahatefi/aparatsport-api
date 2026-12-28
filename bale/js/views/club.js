@@ -15,16 +15,16 @@ import {
   toast,
   toggle,
   remember,
-} from "../fan.js?v=my77sywu";
-import seed from "../directory.js?v=my77sywu";
-import { key, canonical, voices, hasVoice } from "../names.js?v=my77sywu";
+} from "../fan.js?v=my78g94e";
+import seed from "../directory.js?v=my78g94e";
+import { key, canonical, voices, hasVoice } from "../names.js?v=my78g94e";
 let directory = seed;
-import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my77sywu";
-import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my77sywu";
-import { api } from "../api.js?v=my77sywu";
-import { go } from "../router.js?v=my77sywu";
-import { h, openSheet, emptyState } from "../ui.js?v=my77sywu";
-import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my77sywu";
+import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my78g94e";
+import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my78g94e";
+import { api } from "../api.js?v=my78g94e";
+import { go } from "../router.js?v=my78g94e";
+import { h, openSheet, emptyState } from "../ui.js?v=my78g94e";
+import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my78g94e";
 
 const box = (title, ...items) => h("section", { class: "fan-box" }, h("h3", {}, title), ...items);
 const note = (text) => h("p", { class: "fan-note" }, text);

@@ -1,7 +1,7 @@
-import { cleanTitle, fan } from "../fan.js?v=my77sywu";
-import { durationLabel } from "../format.js?v=my77sywu";
-import { openLink } from "../tg.js?v=my77sywu";
-import { h, icon } from "../ui.js?v=my77sywu";
+import { cleanTitle, fan } from "../fan.js?v=my78g94e";
+import { durationLabel } from "../format.js?v=my78g94e";
+import { openLink } from "../tg.js?v=my78g94e";
+import { h, icon } from "../ui.js?v=my78g94e";
 
 export function externalLink(url, className, ...children) {
   return h("a", { class: className, href: url, target: "_blank", rel: "noopener",
@@ -43,6 +43,8 @@ export function videoCard(video, play) {
 export function mountHighlight(container, video, ready, unavailable) {
   const iframe = playerFrame(cleanTitle(video.title));
   const src = new URL("player.html", location.href);
+  const release = new URL(import.meta.url).searchParams.get("v");
+  if (release) src.searchParams.set("v", release);
   src.searchParams.set("uid",video.uid);
   const destroy = () => {
     clearTimeout(timer);

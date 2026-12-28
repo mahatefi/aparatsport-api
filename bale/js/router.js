@@ -1,4 +1,4 @@
-import { haptic } from "./tg.js?v=my77sywu";
+import { haptic } from "./tg.js?v=my78g94e";
 
 let renderer = null;
 

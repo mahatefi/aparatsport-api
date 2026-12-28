@@ -1,8 +1,8 @@
-import { bell } from "../fan.js?v=my77sywu";
-import { go } from "../router.js?v=my77sywu";
-import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js?v=my77sywu";
-import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey, updatedLabel } from "../format.js?v=my77sywu";
-import { h, icon, emptyState, skeleton } from "../ui.js?v=my77sywu";
+import { bell } from "../fan.js?v=my78g94e";
+import { go } from "../router.js?v=my78g94e";
+import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js?v=my78g94e";
+import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey, updatedLabel } from "../format.js?v=my78g94e";
+import { h, icon, emptyState, skeleton } from "../ui.js?v=my78g94e";
 
 export function scheduleView(container, params = {}) {
   const today = dateKey();

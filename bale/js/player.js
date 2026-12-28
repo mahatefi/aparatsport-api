@@ -1,4 +1,4 @@
-import {api} from "./api.js?v=my77sywu";
+import {api} from "./api.js?v=my78g94e";
 const uid=new URLSearchParams(location.search).get("uid");
 const video=document.querySelector("video");
 let hls;
@@ -12,11 +12,36 @@ function fail(){
   hls?.destroy();
   notify("unavailable");
 }
+const action=document.querySelector("button");
+function showAction(play){
+  action.classList.toggle("play",play);
+  action.textContent=play?"▶ پخش ویدیو":"فعال کردن صدا";
+  action.hidden=false;
+}
+async function autoplay(){
+  try{await video.play()}
+  catch(error){
+    if(failed||error.name==="AbortError")return;
+    if(error.name!=="NotAllowedError")return showAction(true);
+    video.muted=true;
+    try{
+      await video.play();
+      if(video.muted)showAction(false);
+    }catch{showAction(true)}
+  }
+}
+action.addEventListener("click",()=>{
+  action.hidden=true;
+  video.muted=false;
+  if(video.paused)video.play().catch(()=>showAction(true));
+});
+video.addEventListener("volumechange",()=>{if(!video.muted)action.hidden=true});
+video.addEventListener("playing",()=>{if(!video.muted)action.hidden=true;else if(action.classList.contains("play"))showAction(false)});
 video.addEventListener("error",fail);
 video.addEventListener("loadedmetadata",()=>{
   if(failed)return;
   notify("ready");
-  video.play().catch(()=>{}); // Keep native controls if autoplay is blocked.
+  void autoplay();
 },{once:true});
 window.addEventListener("pagehide",()=>{video.pause();hls?.destroy()});
 async function start(){
