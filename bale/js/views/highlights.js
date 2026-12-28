@@ -1,13 +1,12 @@
-import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my7767fa";
-import { go } from "../router.js?v=my7767fa";
-import { api } from "../api.js?v=my7767fa";
-import { loadVideos, state } from "../core.js?v=my7767fa";
-import { updatedLabel } from "../format.js?v=my7767fa";
-import { emptyState, h, icon, skeleton } from "../ui.js?v=my7767fa";
-import { externalLink, playerFrame, videoCard } from "./shared.js?v=my7767fa";
+import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my77sywu";
+import { go } from "../router.js?v=my77sywu";
 
-/** How long the embed gets to report that it loaded before we offer the site instead. */
-const IFRAME_TIMEOUT_MS = 12_000;
+import { loadVideos, state } from "../core.js?v=my77sywu";
+import { updatedLabel } from "../format.js?v=my77sywu";
+import { emptyState, h, icon, skeleton } from "../ui.js?v=my77sywu";
+import { externalLink, mountHighlight, videoCard } from "./shared.js?v=my77sywu";
+
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CATEGORIES = [
   { key: "football", label: "فوتبال" },
@@ -90,18 +89,15 @@ function createPlayer({ onOpen } = {}) {
     h("div", { class: "player__bar" }, title, siteLink,
       h("button", { class: "icon-btn", type: "button", "aria-label": "بستن پخش‌کننده", onclick: () => stop() }, icon("x"))));
 
-  let timer = null;
-  let request = 0;
+  let unmount;
 
   const showStatus = (...content) => {
     status.classList.remove("is-hidden");
     status.replaceChildren(...content);
   };
 
-  async function play(video) {
-    const id = ++request;
-    clearTimeout(timer);
-    frame.querySelector("iframe")?.remove();
+  function play(video) {
+    unmount?.();
     el.hidden = false;
     onOpen?.(true);
     frame.classList.remove("is-ready");
@@ -120,30 +116,16 @@ function createPlayer({ onOpen } = {}) {
       link.dataset.track = "video_site";
       showStatus(icon("play", { filled: true }), h("p", {}, "این ویدیو در سایت آپارات اسپرت پخش می‌شود."), link);
     };
-    const result = await api(`/api/video-embed/${encodeURIComponent(video.uid)}`, { timeoutMs: 4500 }).catch(() => null);
-    if (id !== request) return;
-    if (result?.available !== true) return unavailable();
-
-    const iframe = playerFrame(`پخش ${cleanTitle(video.title)}`);
-    iframe.onload = () => {
-      if (id !== request) return;
-      clearTimeout(timer);
+    unmount=mountHighlight(frame,video,()=>{
       frame.classList.add("is-ready");
       status.classList.add("is-hidden");
-    };
-    iframe.src = video.frame;
-    frame.prepend(iframe);
-    timer = setTimeout(() => {
-      iframe.remove();
-      unavailable();
-    }, IFRAME_TIMEOUT_MS);
+    },unavailable);
   }
 
   /** Also called when the visitor leaves the screen, so the sound stops. */
   function stop() {
-    request += 1;
-    clearTimeout(timer);
-    frame.querySelector("iframe")?.remove();
+    unmount?.();
+    unmount=null;
     el.hidden = true;
     onOpen?.(false);
   }

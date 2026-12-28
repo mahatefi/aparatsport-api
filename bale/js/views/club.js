@@ -15,16 +15,16 @@ import {
   toast,
   toggle,
   remember,
-} from "../fan.js?v=my7767fa";
-import seed from "../directory.js?v=my7767fa";
-import { key, canonical, voices, hasVoice } from "../names.js?v=my7767fa";
+} from "../fan.js?v=my77sywu";
+import seed from "../directory.js?v=my77sywu";
+import { key, canonical, voices, hasVoice } from "../names.js?v=my77sywu";
 let directory = seed;
-import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my7767fa";
-import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my7767fa";
-import { api } from "../api.js?v=my7767fa";
-import { go } from "../router.js?v=my7767fa";
-import { h, openSheet, emptyState } from "../ui.js?v=my7767fa";
-import { externalLink, playerFrame, sectionHead, videoCard } from "./shared.js?v=my7767fa";
+import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my77sywu";
+import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my77sywu";
+import { api } from "../api.js?v=my77sywu";
+import { go } from "../router.js?v=my77sywu";
+import { h, openSheet, emptyState } from "../ui.js?v=my77sywu";
+import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my77sywu";
 
 const box = (title, ...items) => h("section", { class: "fan-box" }, h("h3", {}, title), ...items);
 const note = (text) => h("p", { class: "fan-note" }, text);
@@ -197,10 +197,12 @@ export function profileView(container, { section } = {}) {
       note(fan.daily ? "ارسال روزانه در " + fa(fan.daily) : "ارسال روزانه خاموش است"),
     );
     const picker = teamPicker();
+    const priority = ["عادل فردوسی پور", "فرشاد محمدی مرام"];
+    const rank = name => { const i=priority.findIndex(p=>key(p)===key(name)); return i<0?priority.length:i; };
     const reporters = [
       ...canonical(
         [
-          ...directory.reporters,
+          ...priority,...directory.reporters,
           ...fan.reporters,
           ...matches()
             .filter((m) => m.persianReporter)
@@ -208,7 +210,7 @@ export function profileView(container, { section } = {}) {
           ...allVideos().map((v) => v.reporter),
         ].flatMap(voices),
       ).values(),
-    ].sort((a, b) => a.localeCompare(b, "fa"));
+    ].sort((a, b) => rank(a)-rank(b)||a.localeCompare(b, "fa"));
     const user = state.user;
     page.replaceChildren(
       h(
@@ -545,11 +547,13 @@ export function reels(container, { videos, index = 0 }) {
     return card;
   });
   container.append(deck);
+  const players=new Map();
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         const frame = entry.target.firstElementChild;
-        if(frame.nextElementSibling?.tagName==="A")frame.nextElementSibling.remove();
+        players.get(frame)?.();
+        players.delete(frame);
         frame.replaceChildren();
         if (entry.intersectionRatio < 0.65) continue;
         const video = videos[cards.indexOf(entry.target)];
@@ -560,22 +564,23 @@ export function reels(container, { videos, index = 0 }) {
           externalLink(video.watchUrl, "fan-action hot", "تماشا در آپارات اسپرت"),
         );
         frame.append(poster);
-        api("/api/video-embed/" + encodeURIComponent(video.uid), { timeoutMs: 5000 })
-          .then((result) => {
-            if (result?.available !== true || !poster.isConnected) return;
-            const iframe = playerFrame(cleanTitle(video.title));
-            iframe.src = video.frame;
-            frame.replaceChildren(iframe);
-              const direct=externalLink(video.watchUrl,"fan-action","باز کردن در سایت");
-              frame.after(direct);
-          })
-          .catch(() => {});
-        remember("history", video);
+        const watch=poster.querySelector("a");
+        watch.hidden=true;
+        const loading=note("در حال آماده‌سازی پخش…");
+        poster.append(loading);
+        players.set(frame,mountHighlight(frame,video,()=>{
+          poster.remove();
+          remember("history",video);
+        },()=>{
+          loading.remove();
+          watch.hidden=false;
+          frame.replaceChildren(poster);
+        }));
       }
     },
     { root: deck, threshold: 0.65 },
   );
   deck.scrollTop = index * deck.clientHeight;
   cards.forEach((card) => observer.observe(card));
-  return () => observer.disconnect();
+  return () => {observer.disconnect();for(const stop of players.values())stop();players.clear()};
 }

@@ -1,7 +1,7 @@
-import { cleanTitle, fan } from "../fan.js?v=my7767fa";
-import { durationLabel } from "../format.js?v=my7767fa";
-import { openLink } from "../tg.js?v=my7767fa";
-import { h, icon } from "../ui.js?v=my7767fa";
+import { cleanTitle, fan } from "../fan.js?v=my77sywu";
+import { durationLabel } from "../format.js?v=my77sywu";
+import { openLink } from "../tg.js?v=my77sywu";
+import { h, icon } from "../ui.js?v=my77sywu";
 
 export function externalLink(url, className, ...children) {
   return h("a", { class: className, href: url, target: "_blank", rel: "noopener",
@@ -37,4 +37,32 @@ export function videoCard(video, play) {
     h("span", { class: "video-card__meta" },
       video.reporter ? h("span", { class: "reporter-tag" }, icon("mic"), video.reporter) : null,
       video.postedLabel ? h("span", {}, video.postedLabel) : null));
+}
+
+// Only a metadata event from this iframe indicates a playable stream.
+export function mountHighlight(container, video, ready, unavailable) {
+  const iframe = playerFrame(cleanTitle(video.title));
+  const src = new URL("player.html", location.href);
+  src.searchParams.set("uid",video.uid);
+  const destroy = () => {
+    clearTimeout(timer);
+    window.removeEventListener("message",receive);
+    iframe.remove();
+  };
+  function fail() {
+    destroy();
+    unavailable();
+  }
+  function receive(event){
+    if(event.origin!==location.origin || event.source!==iframe.contentWindow || event.data?.type!=="sport-player")return;
+    if(event.data.status==="ready"){
+      clearTimeout(timer);
+      ready(iframe);
+    }else if(event.data.status==="unavailable")fail();
+  }
+  const timer=setTimeout(fail,18000);
+  window.addEventListener("message",receive);
+  iframe.src=src.href;
+  container.prepend(iframe);
+  return destroy;
 }

@@ -1,9 +1,9 @@
-import { remember, cleanTitle } from "../fan.js?v=my7767fa";
-import { go } from "../router.js?v=my7767fa";
-import { checkGeo, matchTitle, matchUrl } from "../core.js?v=my7767fa";
-import { reporterName } from "../format.js?v=my7767fa";
-import { h, icon } from "../ui.js?v=my7767fa";
-import { externalLink, playerFrame } from "./shared.js?v=my7767fa";
+import { remember, cleanTitle } from "../fan.js?v=my77sywu";
+import { go } from "../router.js?v=my77sywu";
+import { checkGeo, matchTitle, matchUrl } from "../core.js?v=my77sywu";
+import { reporterName } from "../format.js?v=my77sywu";
+import { h, icon } from "../ui.js?v=my77sywu";
+import { externalLink, playerFrame } from "./shared.js?v=my77sywu";
 
 const APP_URL = "https://www.aparatsport.ir/app";
 

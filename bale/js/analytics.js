@@ -1,5 +1,5 @@
-import { fanApi, fan } from "./fan.js?v=my7767fa";
-import { appPlatform, isPreview, startParam } from "./tg.js?v=my7767fa";
+import { fanApi, fan } from "./fan.js?v=my77sywu";
+import { appPlatform, isPreview, startParam } from "./tg.js?v=my77sywu";
 
 export function initAnalytics() {
   if (isPreview()) return;

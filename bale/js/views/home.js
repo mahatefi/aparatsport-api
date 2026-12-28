@@ -1,13 +1,12 @@
-import { appPlatform } from "../tg.js?v=my7767fa";
-import { api } from "../api.js?v=my7767fa";
-import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js?v=my7767fa";
-import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js?v=my7767fa";
-import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js?v=my7767fa";
-import { go } from "../router.js?v=my7767fa";
-import { SOCIAL_PATHS } from "../social.js?v=my7767fa";
-import { openLink } from "../tg.js?v=my7767fa";
-import { brandGlyph, emptyState, h, icon, skeleton } from "../ui.js?v=my7767fa";
-import { externalLink, gameClubLogo, sectionHead, videoCard } from "./shared.js?v=my7767fa";
+import { api } from "../api.js?v=my77sywu";
+import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js?v=my77sywu";
+import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js?v=my77sywu";
+import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js?v=my77sywu";
+import { go } from "../router.js?v=my77sywu";
+import { SOCIAL_PATHS } from "../social.js?v=my77sywu";
+import { openLink } from "../tg.js?v=my77sywu";
+import { brandGlyph, emptyState, h, icon, skeleton } from "../ui.js?v=my77sywu";
+import { externalLink, gameClubLogo, sectionHead, videoCard } from "./shared.js?v=my77sywu";
 
 const AUTOPLAY_MS = 6000;
 const RESUME_AFTER_MS = 8000;
@@ -112,7 +111,7 @@ export function homeView(container) {
   if (state.videos) drawStrip();
 
   const social = (key, label) => {
-    const url = key === "youtube" ? state.config.links.youtube : state.config.links.instagram;
+    const url = key === "telegram" ? "https://t.me/aparatsport" : state.config.links[key];
     return h("a", { class: `social social--${key}`, href: url, dataset: { track: `social_${key}` }, onclick: (event) => { event.preventDefault(); openLink(url); } },
       h("span", { class: "social__logo" }, brandGlyph(SOCIAL_PATHS[key])),
       h("span", {}, label));
@@ -135,14 +134,12 @@ export function homeView(container) {
         h("span", { class: "prize-panel__kicker" }, "پیش‌بینی در گیم کلاب"),
         h("span", { class: "prize-panel__amount" }, h("span", { class: "prize-panel__number" }, "۱۰"), h("span", { class: "prize-panel__unit" }, "میلیارد تومان")),
         h("span", { class: "prize-panel__cta" }, "شرکت در پیش‌بینی", icon("chevronLeft"))),
-      h("a",{class:"channel-tile",href:appPlatform()==="bale"?"https://ble.ir/aparatsport":"https://t.me/aparatsport",dataset:{track:"social_channel"},onclick:e=>{e.preventDefault();openLink(e.currentTarget.href);}},
-        h("img",{src:"./assets/brand/ball.svg",alt:"",width:36,height:36}),h("span",{},h("strong",{},"کانال رسمی آپارات اسپرت"),h("small",{dir:"ltr"},"@aparatsport")),h("b",{},"مشاهده کانال",icon("chevronLeft"))),
       important,
       stripSlot,
       programmes,
       h("footer", { ...block(2), class: `footer${entrance ? " rise" : ""}` },
         h("p", { class: "footer__title" }, "آپارات اسپرت رو دنبال کن"),
-        h("div", { class: "footer__social" }, social("youtube", "یوتیوب"), social("instagram", "اینستاگرام")),
+        h("div", { class: "footer__social" }, social("youtube", "یوتیوب"), social("instagram", "اینستاگرام"), social("telegram", "تلگرام")),
       ),
     ),
   );
