@@ -1,8 +1,8 @@
-import { initFan } from "./fan.js?v=my78g94e";
-import { api } from "./api.js?v=my78g94e";
-import { h, icon } from "./ui.js?v=my78g94e";
-import { appPlatform } from "./tg.js?v=my78g94e";
-import { initAnalytics } from "./analytics.js?v=my78g94e";
+import { initFan } from "./fan.js?v=my79tvuq";
+import { api } from "./api.js?v=my79tvuq";
+import { h, icon } from "./ui.js?v=my79tvuq";
+import { appPlatform } from "./tg.js?v=my79tvuq";
+import { initAnalytics } from "./analytics.js?v=my79tvuq";
 
 const boot = document.getElementById("boot");
 
@@ -16,11 +16,11 @@ async function main() {
 
   // The browser preview is only offered when the server was started with DEV_MODE=1.
   if (config.devMode && appPlatform() === "web") {
-    const { installMock } = await import("./mock.js?v=my78g94e");
+    const { installMock } = await import("./mock.js?v=my79tvuq");
     installMock();
   }
 
-  const { start } = await import("./shell.js?v=my78g94e");
+  const { start } = await import("./shell.js?v=my79tvuq");
   await initFan();
   initAnalytics();
   start(config);

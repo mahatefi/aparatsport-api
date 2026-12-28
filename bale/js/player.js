@@ -1,4 +1,4 @@
-import {api} from "./api.js?v=my78g94e";
+import {api} from "./api.js?v=my79tvuq";
 const uid=new URLSearchParams(location.search).get("uid");
 const video=document.querySelector("video");
 let hls;

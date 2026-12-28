@@ -56,8 +56,6 @@ export function tehranClock(ms) {
   return fa(`${parts.hour}:${parts.minute}`);
 }
 
-/** When a feed was last fetched, for the visitor to see the data is current. */
-export const updatedLabel = (ms) => (ms ? `به‌روزرسانی ${tehranClock(ms)}` : "");
 
 /** How long a broadcast is assumed to run, used to tell live from finished. */
 const MATCH_LENGTH_MS = 2 * 3600_000 + 15 * 60_000;

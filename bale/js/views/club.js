@@ -15,16 +15,16 @@ import {
   toast,
   toggle,
   remember,
-} from "../fan.js?v=my78g94e";
-import seed from "../directory.js?v=my78g94e";
-import { key, canonical, voices, hasVoice } from "../names.js?v=my78g94e";
+} from "../fan.js?v=my79tvuq";
+import seed from "../directory.js?v=my79tvuq";
+import { key, canonical, voices, hasVoice } from "../names.js?v=my79tvuq";
 let directory = seed;
-import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my78g94e";
-import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my78g94e";
-import { api } from "../api.js?v=my78g94e";
-import { go } from "../router.js?v=my78g94e";
-import { h, openSheet, emptyState } from "../ui.js?v=my78g94e";
-import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my78g94e";
+import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my79tvuq";
+import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my79tvuq";
+import { api } from "../api.js?v=my79tvuq";
+import { go } from "../router.js?v=my79tvuq";
+import { h, icon, openSheet, emptyState } from "../ui.js?v=my79tvuq";
+import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my79tvuq";
 
 const box = (title, ...items) => h("section", { class: "fan-box" }, h("h3", {}, title), ...items);
 const note = (text) => h("p", { class: "fan-note" }, text);
@@ -82,7 +82,7 @@ export function liveView(container) {
   };
 }
 
-function teamPicker() {
+function teamPicker(onChange) {
   const defaults = [
     "استقلال",
     "پرسپولیس",
@@ -118,6 +118,7 @@ function teamPicker() {
       if (!saved.has(key(name)) && fan.teams.length >= 50) return toast("حداکثر ۵۰ انتخاب مجاز است");
       toggle(fan.teams, saved.get(key(name)) || name);
       saveFan();
+      onChange();
       render();
     }
     selected.replaceChildren(
@@ -152,7 +153,10 @@ function teamPicker() {
 export function profileView(container, { section } = {}) {
   const page = h("section", { class: "page fan-page" });
   container.append(page);
-  const initialSection = section;
+  page.classList.add("my-profile");
+  let expanded = section;
+  let interacted = false;
+  page.addEventListener("input", () => { interacted = true });
   const draw = () => {
     const games = fan.recent;
     const reminders = Object.keys(fan.alerts).map((id) => {
@@ -160,7 +164,7 @@ export function profileView(container, { section } = {}) {
       return h(
         "div",
         { class: "fan-game" },
-        match ? gameRow(match) : note(id),
+        match ? gameRow(match) : note("مسابقه خارج از برنامهٔ امروز"),
         button("لغو", () => {
           delete fan.alerts[id];
           saveFan();
@@ -196,7 +200,7 @@ export function profileView(container, { section } = {}) {
         : null,
       note(fan.daily ? "ارسال روزانه در " + fa(fan.daily) : "ارسال روزانه خاموش است"),
     );
-    const picker = teamPicker();
+    const picker = teamPicker(() => { teamCount.textContent = fa(fan.teams.length) });
     const priority = ["عادل فردوسی پور", "فرشاد محمدی مرام"];
     const rank = name => { const i=priority.findIndex(p=>key(p)===key(name)); return i<0?priority.length:i; };
     const reporters = [
@@ -212,42 +216,59 @@ export function profileView(container, { section } = {}) {
       ).values(),
     ].sort((a, b) => rank(a)-rank(b)||a.localeCompare(b, "fa"));
     const user = state.user;
+    const teamCount = h("small", {}, fa(fan.teams.length));
+    const search = h("input", {type:"search", placeholder:"جست‌وجوی گزارشگر", "aria-label":"جست‌وجوی گزارشگر"});
+    const results = actions();
+    function filterReporters() {
+      const names = reporters.filter(name => key(name).includes(key(search.value)));
+      results.replaceChildren(...names.map(name => button(name, () => reporter(name))));
+      if (!names.length) results.append(note("گزارشگری با این نام پیدا نشد."));
+    }
+    search.addEventListener("input", filterReporters);
+    filterReporters();
+    const group = (...rows) => h("div", {class:"profile-list"}, ...rows);
+    function row(id, glyph, title, content, count) {
+      const summary = h("summary", {}, icon(glyph), h("span", {}, title),
+        typeof count === "number" ? h("small", {}, fa(count)) : count, icon("chevronLeft"));
+      const body = h("div", {class:"profile-body"});
+      const panel = h("details", {open:expanded === id}, summary, body);
+      const fill = () => body.replaceChildren(typeof content === "function" ? content() : content);
+      if (panel.open) fill();
+      summary.addEventListener("click", event => {
+        event.preventDefault();
+        const opening = !panel.open;
+        for (const other of page.querySelectorAll("details[open]")) other.open = false;
+        expanded = opening ? id : null;
+        panel.open = opening;
+        if (opening) {
+          fill();
+          panel.scrollIntoView({block:"start"});
+        }
+      });
+      return panel;
+    }
+    const hide = h("button", {type:"button", class:"result-toggle", role:"switch",
+      "aria-checked":String(fan.spoiler), onclick:()=>{
+        fan.spoiler = !fan.spoiler;
+        hide.setAttribute("aria-checked",String(fan.spoiler));
+        saveFan();
+      }}, "مخفی کردن نتایج و تصاویر بازی‌ها", h("span"));
     page.replaceChildren(
-      h(
-        "div",
-        { class: "fan-identity" },
-        user ? avatarEl(user) : null,
-        h("b", {}, user ? displayName(user) : "پروفایل من"),
-        note(fan.connected ? "متصل به بازو" : "ذخیره روی این دستگاه"),
-      ),
-      button(
-        fan.spoiler ? "نمایش دوباره نتایج و تصاویر" : "پنهان کردن نتایج و تصاویر مسابقات",
-        () => {
-          fan.spoiler = !fan.spoiler;
-          saveFan();
-          draw();
-        },
-        fan.spoiler ? "hot" : "",
-      ),
-      picker,
-      alertBox,
-      box(
-        "گزارشگرها",
-        note("برای دنبال کردن یا دیدن گزارش‌های هر نفر، نامش را انتخاب کن."),
-        reporters.length
-          ? actions(reporters.map((name) => button(name, () => reporter(name))))
-          : note("هنوز گزارشی ثبت نشده"),
-      ),
-      box("مسابقات ذخیره‌شده", fan.saved.length ? fan.saved.map(gameRow) : note("از مرکز مسابقه بازی ذخیره کن")),
-      ...[
-        ["videos", "بعداً می‌بینم"],
-        ["likes", "پسندیده‌ها"],
-        ["history", "تاریخچهٔ ویدیوها"],
-      ].map(([key, title]) => box(title, fan[key].length ? videoStrip(fan[key]) : note("هنوز ویدیویی اینجا نیست"))),
-      box("مسابقات اخیر", games.length ? fan.recent.slice(0, 10).map(gameRow) : null),
+      h("div", {class:"profile-owner"}, user ? avatarEl(user) : icon("profile"),
+        h("div", {}, h("b", {}, user ? displayName(user) : "هوادار آپارات اسپرت"),
+          note(fan.connected ? "متصل به ربات" : "ذخیره روی این دستگاه"))),
+      h("h2", {}, "تنظیمات من"),
+      group(row("teams","shield","تیم‌ها و ورزش‌های محبوب",picker,teamCount),
+        row("reporters","mic","گزارشگرها",h("div",{class:"reporter-picker"},actions(search),results)),
+        row("reminders","clock","یادآورها و برنامهٔ روزانه",alertBox),
+        hide),
+      h("h2", {}, "کتابخانهٔ من"),
+      group(row("saved","trophy","بازی‌های ذخیره‌شده",()=>fan.saved.length ? h("div",{class:"fan-page"},fan.saved.map(gameRow)) : note("از صفحهٔ مسابقه بازی دلخواهت را ذخیره کن."),fan.saved.length),
+        ...[["videos","play","بعداً می‌بینم"],["likes","clapper","ویدیوهای پسندیده"],["history","clock","تاریخچهٔ تماشا"]].map(
+          ([id,glyph,title])=>row(id,glyph,title,()=>fan[id].length ? videoStrip(fan[id]) : note("هنوز ویدیویی اینجا نیست."),fan[id].length)),
+        row("recent","calendar","بازی‌های اخیر",()=>games.length ? h("div",{class:"fan-page"},games.slice(0,10).map(gameRow)) : note("هنوز مسابقه‌ای باز نکرده‌ای."))),
     );
-    const focus = section === "teams" ? picker : alertBox;
-    if (section) requestAnimationFrame(() => focus.scrollIntoView({ block: "start" }));
+    if (section) requestAnimationFrame(() => page.querySelector("details[open]")?.scrollIntoView({block:"start"}));
     section = null;
   };
   draw();
@@ -263,8 +284,7 @@ export function profileView(container, { section } = {}) {
       !page.contains(document.activeElement) &&
       !page.querySelector("input[type=search]")?.value
     ) {
-      section = initialSection;
-      draw();
+      if (!interacted) draw();
     }
   });
 }

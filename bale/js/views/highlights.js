@@ -1,10 +1,9 @@
-import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my78g94e";
-import { go } from "../router.js?v=my78g94e";
+import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my79tvuq";
+import { go } from "../router.js?v=my79tvuq";
 
-import { loadVideos, state } from "../core.js?v=my78g94e";
-import { updatedLabel } from "../format.js?v=my78g94e";
-import { emptyState, h, icon, skeleton } from "../ui.js?v=my78g94e";
-import { externalLink, mountHighlight, videoCard } from "./shared.js?v=my78g94e";
+import { loadVideos, state } from "../core.js?v=my79tvuq";
+import { emptyState, h, icon, skeleton } from "../ui.js?v=my79tvuq";
+import { externalLink, mountHighlight, videoCard } from "./shared.js?v=my79tvuq";
 
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,13 +14,12 @@ const CATEGORIES = [
 
 export function highlightsView(container) {
   const tabs = h("div", { class: "segmented" }, h("div", { class: "segmented__inner", role: "group", "aria-label": "دسته‌های ویدیو" }));
-  const note = h("p", { class: "feed-note" });
   const grid = h("div", { class: "video-grid" });
   // The player pins to the top while the list scrolls, so the tabs step aside while it is open.
   const player = createPlayer({ onOpen: (open) => tabs.classList.toggle("is-set-aside", open) });
 
   const reelBar = h("div",{class:"fan-actions"});
-  container.append(h("section", { class: "page" }, player.el, tabs,reelBar, note, grid));
+  container.append(h("section", { class: "page" }, player.el, tabs,reelBar, grid));
 
   let activeKey = null;
   let active = true;
@@ -54,7 +52,6 @@ export function highlightsView(container) {
       const data = await loadVideos();
       if (!active) return;
       tabs.hidden = false;
-      note.textContent = data.stale ? (data.fetchedAt ? "آخرین فهرست دریافتی · "+updatedLabel(data.fetchedAt) : "آخرین فهرست دریافتی از آپارات اسپرت") : updatedLabel(data.fetchedAt);
       const pending = state.pendingVideo;
       state.pendingVideo = null;
       const requestedGroup = pending && data.groups.find((group) => group.videos.some((video) => video.uid === pending.uid));

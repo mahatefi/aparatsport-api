@@ -1,6 +1,6 @@
-import { api } from "./api.js?v=my78g94e";
-import { fa, jalaliLabel, clockLabel } from "./format.js?v=my78g94e";
-import crests from "./crests.js?v=my78g94e";
+import { api } from "./api.js?v=my79tvuq";
+import { fa, jalaliLabel, clockLabel } from "./format.js?v=my79tvuq";
+import crests from "./crests.js?v=my79tvuq";
 
 function image(src) {
   return new Promise((resolve) => {

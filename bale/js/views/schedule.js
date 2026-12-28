@@ -1,8 +1,8 @@
-import { bell } from "../fan.js?v=my78g94e";
-import { go } from "../router.js?v=my78g94e";
-import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js?v=my78g94e";
-import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey, updatedLabel } from "../format.js?v=my78g94e";
-import { h, icon, emptyState, skeleton } from "../ui.js?v=my78g94e";
+import { bell } from "../fan.js?v=my79tvuq";
+import { go } from "../router.js?v=my79tvuq";
+import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js?v=my79tvuq";
+import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey } from "../format.js?v=my79tvuq";
+import { h, icon, emptyState, skeleton } from "../ui.js?v=my79tvuq";
 
 export function scheduleView(container, params = {}) {
   const today = dateKey();
@@ -26,7 +26,7 @@ export function scheduleView(container, params = {}) {
 
   container.append(h("section", { class: "page" },
     chips,
-    h("div", { class: "schedule-bar" }, note),
+    note,
     list,
   ));
 
@@ -46,7 +46,7 @@ export function scheduleView(container, params = {}) {
     try {
       const data = position === 0 ? await loadToday() : await loadSchedule(days[position].key);
       if (selected !== position) return; // the visitor moved on while loading
-      note.textContent = [updatedLabel(data.fetchedAt), data.stale ? "ممکن است زمان پخش تغییر کرده باشد" : ""].filter(Boolean).join("، ");
+      note.textContent = data.stale ? "ممکن است زمان پخش تغییر کرده باشد" : "";
       list.replaceChildren(...timeline(data, position));
       focusMatch(params.focus);
     } catch {

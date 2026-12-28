@@ -1,12 +1,12 @@
-import { api } from "../api.js?v=my78g94e";
-import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js?v=my78g94e";
-import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js?v=my78g94e";
-import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js?v=my78g94e";
-import { go } from "../router.js?v=my78g94e";
-import { SOCIAL_PATHS } from "../social.js?v=my78g94e";
-import { openLink } from "../tg.js?v=my78g94e";
-import { brandGlyph, emptyState, h, icon, skeleton } from "../ui.js?v=my78g94e";
-import { externalLink, gameClubLogo, sectionHead, videoCard } from "./shared.js?v=my78g94e";
+import { api } from "../api.js?v=my79tvuq";
+import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js?v=my79tvuq";
+import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js?v=my79tvuq";
+import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js?v=my79tvuq";
+import { go } from "../router.js?v=my79tvuq";
+import { SOCIAL_PATHS } from "../social.js?v=my79tvuq";
+import { openLink } from "../tg.js?v=my79tvuq";
+import { brandGlyph, emptyState, h, icon, skeleton } from "../ui.js?v=my79tvuq";
+import { externalLink, gameClubLogo, sectionHead, videoCard } from "./shared.js?v=my79tvuq";
 
 const AUTOPLAY_MS = 6000;
 const RESUME_AFTER_MS = 8000;

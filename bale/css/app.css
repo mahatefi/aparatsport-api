@@ -1796,3 +1796,38 @@ html { scroll-padding-block:calc(var(--appbar-h) + 10px) calc(var(--tabbar-h) + 
 .reel-frame iframe {position:absolute;inset:0}
 .reel-cover {z-index:1;background:#000}
 .reel-cover .fan-note {color:white;text-shadow:0 1px 5px #000}
+
+/* Compact profile and expandable library */
+.feed-note:empty {display:none}
+.my-profile {gap:10px}
+.profile-owner {display:flex;align-items:center;gap:14px;padding:14px 16px;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;background:linear-gradient(110deg,#265938,#152e24 76%);color:#fff}
+.profile-owner::before {content:"";position:absolute;inset:-10% auto -10% 12%;width:1px;background:#ffffff30;transform:skewX(-18deg);z-index:-1}
+.profile-owner::after {content:"";position:absolute;left:12%;top:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;border:1px solid #ffffff30;z-index:-1}
+.profile-owner .avatar {width:50px;height:50px;border:2px solid #ceff9a}
+.profile-owner div {min-width:0}
+.profile-owner b {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:18px}
+.profile-owner p {color:#ceddd4;font-size:12px}
+.my-profile h2 {font-size:14px;color:var(--text-2);margin:7px 4px 0}
+.profile-list {border:1px solid var(--line);border-radius:18px;background:var(--surface);min-width:0}
+.profile-list>*+* {border-top:1px solid var(--line)}
+.profile-list summary,.result-toggle {display:flex;align-items:center;gap:10px;list-style:none;padding:11px 14px;cursor:pointer;font-size:14px;font-weight:600;min-height:49px;overflow-wrap:anywhere}
+.profile-list summary::-webkit-details-marker {display:none}
+.profile-list summary span {flex:1}
+.profile-list summary small {font-size:13px;color:var(--text-2)}
+.profile-list summary svg {width:19px;height:19px;color:var(--text-2);flex:none}
+.profile-list summary svg:last-child {width:16px}
+.profile-list details {scroll-margin-top:72px}
+.profile-list details[open] summary,.profile-list details[open] summary svg {color:var(--green)}
+.profile-list details[open] summary svg:last-child {transform:rotate(-90deg)}
+.profile-body {padding:4px 14px 15px}
+.profile-body>.fan-box {background:none;border:0;padding:0;gap:12px}
+.profile-body>.fan-box>h3:first-child {display:none}
+.profile-body h3 {font-size:14px}
+.reporter-picker {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.reporter-picker>.fan-actions:last-child {max-height:42vh;overflow-y:auto;align-content:start}
+.result-toggle {width:100%;justify-content:space-between;text-align:start}
+.result-toggle span {width:38px;flex:none;padding:3px;border-radius:22px;background:#677871;direction:ltr}
+.result-toggle span::before {content:"";display:block;width:16px;height:16px;border-radius:50%;background:white}
+.result-toggle[aria-checked=true] span {background:var(--green)}
+.result-toggle[aria-checked=true] span::before {transform:translateX(16px);background:var(--night)}
+

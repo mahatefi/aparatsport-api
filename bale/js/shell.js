@@ -1,16 +1,16 @@
-import { api } from "./api.js?v=my78g94e";
-import { avatarEl, displayName, loadToday, loadVideos, state } from "./core.js?v=my78g94e";
-import { dayMatches } from "./core.js?v=my78g94e";
-import { liveView,profileView,matchView,reels } from "./views/club.js?v=my78g94e";
+import { api } from "./api.js?v=my79tvuq";
+import { avatarEl, displayName, loadToday, loadVideos, state } from "./core.js?v=my79tvuq";
+import { dayMatches } from "./core.js?v=my79tvuq";
+import { liveView,profileView,matchView,reels } from "./views/club.js?v=my79tvuq";
 
-import { fa, matchStatus } from "./format.js?v=my78g94e";
-import { go, setRenderer } from "./router.js?v=my78g94e";
-import { initTelegram, startParam, telegramUser } from "./tg.js?v=my78g94e";
-import { closeSheet, h, icon } from "./ui.js?v=my78g94e";
-import { highlightsView } from "./views/highlights.js?v=my78g94e";
-import { homeView } from "./views/home.js?v=my78g94e";
-import { scheduleView } from "./views/schedule.js?v=my78g94e";
-import { watchView } from "./views/watch.js?v=my78g94e";
+import { fa, matchStatus } from "./format.js?v=my79tvuq";
+import { go, setRenderer } from "./router.js?v=my79tvuq";
+import { initTelegram, startParam, telegramUser } from "./tg.js?v=my79tvuq";
+import { closeSheet, h, icon } from "./ui.js?v=my79tvuq";
+import { highlightsView } from "./views/highlights.js?v=my79tvuq";
+import { homeView } from "./views/home.js?v=my79tvuq";
+import { scheduleView } from "./views/schedule.js?v=my79tvuq";
+import { watchView } from "./views/watch.js?v=my79tvuq";
 
 /** The app's sections, in the order the bottom bar shows them. */
 const TABS = [
@@ -114,7 +114,7 @@ function renderAppbar(tab) {
 
   if (!DETAIL.includes(tab)) appbar.append(h("button",{class:"icon-btn","aria-label":"یادآورها",onclick:()=>go("profile",{section:"reminders"})},"🔔"));
   const user = state.user;
-  if (!user) return;
+  if (!user || tab.route === 'profile') return;
   appbar.append(
     h(
       "button",
