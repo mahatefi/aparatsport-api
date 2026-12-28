@@ -1779,3 +1779,17 @@ p {
   .tab {font-size:11px}
 }
 
+
+/* Reserve separate columns for kick-off and title, also with mixed RTL/LTR text. */
+.match-row { grid-template-columns:58px minmax(0,1fr) auto; }
+.match-row__clock { direction:ltr; white-space:nowrap; }
+.match-row__body { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.tabbar { background:var(--surface); box-shadow:0 12px 0 12px var(--night),0 -8px 14px #09141080; }
+html { scroll-padding-block:calc(var(--appbar-h) + 10px) calc(var(--tabbar-h) + 18px); }
+.fan-box,.center-hero,.editor-pick {scroll-margin-top:6px}
+@media(max-width:420px) {
+  .match-row {grid-template-columns:51px minmax(0,1fr);gap:10px}
+  .match-row__clock b {font-size:14px}
+  .channel-tile {flex-wrap:wrap}
+}
+

@@ -36,11 +36,11 @@ const play = (video) => {
   state.pendingVideo = video;
   go("highlights");
 };
-const videoStrip = (videos) =>
+const videoStrip = (videos, open=play) =>
   h(
     "div",
     { class: "strip" },
-    videos.map((v) => videoCard(v, play)),
+    videos.map((v) => videoCard(v, open)),
   );
 
 export function liveView(container) {
@@ -324,7 +324,12 @@ export async function reporter(name) {
       );
   }
   const clips = allVideos().filter((v) => hasVoice(v, name));
-  if (clips.length) content.append(videoStrip(clips));
+  if (clips.length) content.append(videoStrip(clips,(clip)=>{
+    if(!history.state?.sheet){dismiss();play(clip);return;}
+    window.addEventListener("popstate",()=>play(clip),{once:true});
+    dismiss();
+  }));
+  if(!clips.length && !games.length)content.append(note("هنوز مسابقه یا ویدیویی از این گزارشگر در فهرست فعلی نیست."));
 }
 
 const eventLabels = {
@@ -534,7 +539,7 @@ export function reels(container, { videos, index = 0 }) {
         saveButton(video, "likes"),
         button("اشتراک", () => share(cleanTitle(video.title), video.watchUrl)),
       ),
-      externalLink(video.watchUrl, "fan-action", "تماشا در سایت"),
+      
     );
     deck.append(card);
     return card;
@@ -544,6 +549,7 @@ export function reels(container, { videos, index = 0 }) {
     (entries) => {
       for (const entry of entries) {
         const frame = entry.target.firstElementChild;
+        if(frame.nextElementSibling?.tagName==="A")frame.nextElementSibling.remove();
         frame.replaceChildren();
         if (entry.intersectionRatio < 0.65) continue;
         const video = videos[cards.indexOf(entry.target)];
@@ -560,6 +566,8 @@ export function reels(container, { videos, index = 0 }) {
             const iframe = playerFrame(cleanTitle(video.title));
             iframe.src = video.frame;
             frame.replaceChildren(iframe);
+              const direct=externalLink(video.watchUrl,"fan-action","باز کردن در سایت");
+              frame.after(direct);
           })
           .catch(() => {});
         remember("history", video);
