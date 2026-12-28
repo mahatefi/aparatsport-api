@@ -55,7 +55,7 @@ export function highlightsView(container) {
       const data = await loadVideos();
       if (!active) return;
       tabs.hidden = false;
-      note.textContent = data.stale ? "نمایش نسخهٔ پشتیبان ویدیوها" : updatedLabel(data.fetchedAt);
+      note.textContent = data.stale ? (data.fetchedAt ? "آخرین فهرست دریافتی · "+updatedLabel(data.fetchedAt) : "آخرین فهرست دریافتی از آپارات اسپرت") : updatedLabel(data.fetchedAt);
       const pending = state.pendingVideo;
       state.pendingVideo = null;
       const requestedGroup = pending && data.groups.find((group) => group.videos.some((video) => video.uid === pending.uid));
@@ -108,19 +108,21 @@ function createPlayer({ onOpen } = {}) {
     remember("history",video);
     title.textContent = cleanTitle(video.title);
     tools.replaceChildren(saveButton(video),saveButton(video,"likes"),actionButton("اشتراک",()=>share(cleanTitle(video.title),video.watchUrl)));
+    siteLink.hidden=false;
     siteLink.href = video.watchUrl;
     showStatus(h("span", { class: "spinner" }), h("p", {}, "در حال آماده‌سازی پخش…"));
     window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
 
     const unavailable = () => {
+      siteLink.hidden=true;
       frame.classList.remove("is-ready");
       const link = externalLink(video.watchUrl, "btn btn--primary", "تماشا در آپارات اسپرت");
       link.dataset.track = "video_site";
-      showStatus(icon("play", { filled: true }), h("p", {}, "پخش داخل مینی‌اپ ممکن نشد. همین ویدیو رو تو سایت آپارات اسپرت ببین."), link);
+      showStatus(icon("play", { filled: true }), h("p", {}, "این ویدیو در سایت آپارات اسپرت پخش می‌شود."), link);
     };
     const result = await api(`/api/video-embed/${encodeURIComponent(video.uid)}`, { timeoutMs: 4500 }).catch(() => null);
     if (id !== request) return;
-    if (result?.available === false) return unavailable();
+    if (result?.available !== true) return unavailable();
 
     const iframe = playerFrame(`پخش ${cleanTitle(video.title)}`);
     iframe.onload = () => {

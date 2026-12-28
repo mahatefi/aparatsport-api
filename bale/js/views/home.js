@@ -1,3 +1,4 @@
+import { appPlatform } from "../tg.js";
 import { api } from "../api.js";
 import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js";
 import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js";
@@ -67,7 +68,7 @@ export function homeView(container) {
     const vote = [...picks.map(row=>row.game),...matches].find(canVote);
     important.hidden = !picks.length && !vote;
     important.replaceChildren();
-    if (picks.length) important.append(sectionHead(pinned.length?"منتخب تحریریه":"بازی‌های امشب"),
+    if (picks.length) important.append(sectionHead(pinned.length?"منتخب تحریریه":"مسابقات منتخب امروز"),
       ...picks.map(({item,game})=>h("div",{class:"editor-pick"},
         item?.cover && !fan.spoiler ? h("img",{class:"match-cover",src:item.cover,alt:""}) : null,
         item?.category ? h("small",{},item.category) : null,gameRow(game),
@@ -97,7 +98,7 @@ export function homeView(container) {
     programmes.replaceChildren(sectionHead("برنامه‌های اختصاصی"),h("div",{class:"strip"},exclusive.slice(0,8).map(v=>videoCard(v,playInHighlights))));
     if (videos.length) {
       stripSlot.replaceChildren(
-        sectionHead(state.videos.stale ? "خلاصه‌ها از نسخهٔ پشتیبان" : "تازه‌ترین خلاصه‌ها",
+        sectionHead("خلاصه مسابقات",
           { moreLabel: "همه", track: "home_highlights", onMore: () => go("highlights") }),
         h("div", { class: "strip" }, ...videos.slice(0, STRIP_SIZE).map((video) => videoCard(video, playInHighlights))),
       );
@@ -134,6 +135,8 @@ export function homeView(container) {
         h("span", { class: "prize-panel__kicker" }, "پیش‌بینی در گیم کلاب"),
         h("span", { class: "prize-panel__amount" }, h("span", { class: "prize-panel__number" }, "۱۰"), h("span", { class: "prize-panel__unit" }, "میلیارد تومان")),
         h("span", { class: "prize-panel__cta" }, "شرکت در پیش‌بینی", icon("chevronLeft"))),
+      h("a",{class:"channel-tile",href:appPlatform()==="bale"?"https://ble.ir/aparatsport":"https://t.me/aparatsport",dataset:{track:"social_channel"},onclick:e=>{e.preventDefault();openLink(e.currentTarget.href);}},
+        h("img",{src:"./assets/brand/ball.svg",alt:"",width:36,height:36}),h("span",{},h("strong",{},"کانال رسمی آپارات اسپرت"),h("small",{dir:"ltr"},"@aparatsport")),h("b",{},"مشاهده کانال",icon("chevronLeft"))),
       important,
       stripSlot,
       programmes,

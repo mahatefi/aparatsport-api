@@ -1730,3 +1730,52 @@ p {
 .view:has(.reel-deck) { padding:0; }
 .sheet { overflow-y:auto; max-height:85dvh; }
 .fan-page .strip,.fan-box .strip { margin-inline:0; padding-inline:0; }
+
+/* Keep controls and swipable rows inside the host WebView. */
+.channel-tile {display:flex;gap:12px;align-items:center;margin-block:18px;padding:14px;border:1px solid #baf77c38;border-radius:20px;background:linear-gradient(115deg,#11261c,#213d2d);font-size:14px;color:var(--text);text-decoration:none}
+.channel-tile span {display:grid;min-width:0;gap:4px}
+.channel-tile small {color:var(--text-2);text-align:right}
+.channel-tile b {display:flex;align-items:center;gap:3px;margin-inline-start:auto;color:var(--green);font-size:12px;flex-shrink:0}
+.channel-tile .icon {width:15px;height:15px}
+.story-panel {display:grid;justify-items:center;gap:12px;min-width:0}
+.story-panel canvas {display:block;width:min(100%,32dvh);height:auto;aspect-ratio:9/16;border-radius:18px}
+.story-panel .fan-actions {justify-content:center}
+.appbar__heading,.fan-box>*,.editor-pick>*,.matches,.match-wrap,.view,.page,.player__bar>*,.fan-actions>* {min-width:0}
+.fan-box,.fan-action,.fan-game,.editor-pick,.fan-note {overflow-wrap:anywhere}
+.home>.fan-page .section-head {margin:8px 0 0}
+.home>.fan-page .fan-box {margin-bottom:10px}
+.home>div>.fan-game {margin-block:9px}
+.matches {grid-template-columns:minmax(0,1fr)}
+.match-wrap>.match-row {width:auto}
+.match-row__title {white-space:normal;flex-wrap:wrap;row-gap:3px}
+.match-row__title span {overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.fan-box .fan-actions,.fan-page .fan-actions {padding-block:0}
+.fan-actions:empty,.fan-page:empty {display:none}
+.fan-actions input[type=search] {flex-basis:100%}
+.player {position:relative;top:auto;margin-bottom:16px}
+.player__status {overflow:auto}
+.player .fan-actions {justify-content:center}
+.reel-cover {position:relative;isolation:isolate;width:100%;height:100%;display:grid;place-items:center}
+.reel-cover img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;z-index:-1}
+.reel-cover .fan-action.hot {background:var(--green);color:var(--night)}
+.reel-frame {border-radius:16px;overflow:hidden}
+.reel h2 {margin:0;line-height:1.75}
+.reel .fan-actions {justify-content:center}
+@media(max-width:420px) {
+  .appbar {gap:6px}
+  .match-row {padding:10px 8px;grid-template-columns:42px minmax(0,1fr);gap:8px}
+  .match-row__go {display:none}
+  .match-wrap {gap:6px}
+  .match-row__title {font-size:13px;gap:4px}
+  .match-row__title img {width:16px;height:16px}
+  .channel-tile {padding:12px;gap:8px;font-size:13px}
+  .channel-tile img {width:28px;height:28px}
+  .player__status {gap:6px;padding:6px}
+  .player__status>.icon {display:none}
+  .player__bar {grid-template-columns:minmax(0,1fr) auto}
+  .player__bar .player__title {grid-column:1/-1}
+  .fan-action {padding:9px 10px}
+  .fan-box,.editor-pick {padding:12px;gap:12px}
+  .tab {font-size:11px}
+}
+

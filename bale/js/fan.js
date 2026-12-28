@@ -1,3 +1,4 @@
+import { hasVoice, hasTeam } from "./names.js";
 import { api } from "./api.js";
 import { appPlatform, telegramUser } from "./tg.js";
 import { h, openSheet } from "./ui.js";
@@ -29,9 +30,9 @@ export const actionButton = (text, onclick, cls = "") =>
   h("button", { type: "button", class: "fan-action " + cls, onclick }, text);
 export const keyFor = (game) => game.uuid || game.id;
 export const follows = (game) =>
-  fan.teams.some((team) => team === game.team1 || team === game.team2) ||
+  fan.teams.some((team) => hasTeam(game, team)) ||
   fan.sports.includes(game.sport) ||
-  fan.reporters.includes(game.reporter);
+  fan.reporters.some((name) => hasVoice(game, name));
 export const canVote = (m) =>
   m.team1 && m.team2 && m.team1 !== m.team2 && ![m.team1, m.team2].includes("غیره") && matchStatus(m) === "soon";
 export const cleanTitle = (text) =>
@@ -236,48 +237,29 @@ export function gameRow(game) {
     matchStatus(game) === "soon" ? bell(game) : null,
   );
 }
-function shareCard(game, choice, text, url) {
-  const canvas = h("canvas", { width: 960, height: 540, style: { width: "100%", borderRadius: "16px" } });
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return share(text, url);
-  const bg = ctx.createLinearGradient(0, 0, 960, 540);
-  bg.addColorStop(0, "#082921");
-  bg.addColorStop(1, "#226146");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 960, 540);
-  ctx.strokeStyle = "#b5f67755";
-  ctx.lineWidth = 3;
-  for (const x of [0, 960]) {
-    ctx.beginPath();
-    ctx.arc(x, 270, 175, 0, 2 * Math.PI);
-    ctx.stroke();
-  }
-  ctx.direction = "rtl";
-  ctx.textAlign = "center";
-  const line = (value, y, size, color = "#fff") => {
-    ctx.font = "bold " + size + "px Vazirmatn, sans-serif";
-    ctx.fillStyle = color;
-    ctx.fillText(value, 480, y, 750);
-  };
-  line("آپارات اسپرت   •   کارت هواداری", 84, 30);
-  line("تیم من", 185, 36);
-  line(choice === 1 ? game.team1 : game.team2, 288, 82, "#c0fa69");
-  line(game.title, 393, 38);
-  line("تو طرفدار کدوم تیمی؟", 477, 32, "#c0fa69");
-  const content = h(
+async function shareCard(game, choice, text, url) {
+  const panel = h("div", { class: "story-panel" });
+  const canvas = h("canvas", { width: 1080, height: 1920, "aria-label": "استوری هواداری" });
+  const status = h("p", { class: "fan-note" }, "در حال ساخت تصویر…");
+  const controls = h(
     "div",
-    { class: "fan-page" },
-    canvas,
-    actionButton("اشتراک پیوند", () => share(text, url)),
+    { class: "fan-actions" },
+    actionButton("کپی یا ارسال لینک", () => share(text, url)),
   );
-  openSheet({ title: "کارت هواداری", content });
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const files = [new File([blob], "fan.png", { type: "image/png" })];
+  panel.append(status, controls);
+  openSheet({ title: "استوری هواداری", content: panel });
+  try {
+    const { drawStory } = await import("./story.js");
+    await drawStory(canvas, game, choice);
+    status.replaceWith(canvas);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const files = [new File([blob], "aparatsport-story.png", { type: "image/png" })];
+    controls.prepend(
+      h("a", { class: "fan-action", download: files[0].name, href: canvas.toDataURL() }, "ذخیره استوری"),
+    );
     if (navigator.canShare?.({ files }))
-      content.append(
-        actionButton("اشتراک تصویر", () => navigator.share({ files, text: text + " " + url }).catch(() => {})),
-      );
-    else content.append(h("a", { class: "fan-action", download: "fan.png", href: canvas.toDataURL() }, "ذخیره تصویر"));
-  });
+      controls.prepend(actionButton("ارسال تصویر", () => navigator.share({ files }).catch(() => {}), "hot"));
+  } catch {
+    status.textContent = "تصویر ساخته نشد. دوباره امتحان کن.";
+  }
 }

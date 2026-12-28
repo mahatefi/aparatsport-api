@@ -46,7 +46,7 @@ export function scheduleView(container, params = {}) {
     try {
       const data = position === 0 ? await loadToday() : await loadSchedule(days[position].key);
       if (selected !== position) return; // the visitor moved on while loading
-      note.textContent = [updatedLabel(data.fetchedAt), data.stale ? "نسخه‌ی ذخیره‌شده" : ""].filter(Boolean).join("، ");
+      note.textContent = [updatedLabel(data.fetchedAt), data.stale ? "ممکن است زمان پخش تغییر کرده باشد" : ""].filter(Boolean).join("، ");
       list.replaceChildren(...timeline(data, position));
       focusMatch(params.focus);
     } catch {
