@@ -95,7 +95,36 @@ async function refreshVideos() {
   console.log(`Checked ${count} videos.`);
 }
 
-const results = await Promise.allSettled([refreshToday(), refreshVideos()]);
+async function refreshWeek() {
+  const file = "schedule.json";
+  const previous = await readPrevious(file);
+  const saved = previous ? JSON.parse(previous).days ?? {} : {};
+  const now = new Date();
+  const dates = Array.from({ length: 7 }, (_, index) =>
+    DATE_FORMAT.format(new Date(now.getTime() + (index + 1) * 86_400_000)));
+  const days = {};
+  for (let index = 0; index < dates.length; index += 3) {
+    await Promise.all(dates.slice(index, index + 3).map(async (date) => {
+      try {
+        const data = await fetchFeed("get_match_list_data", { date });
+        const matches = Array.isArray(data) ? data.filter((match) => match?.uuid &&
+          match.start_time?.slice(0, 10) === date) : [];
+        if (matches.length) {
+          days[date] = JSON.stringify(saved[date]?.matches) === JSON.stringify(matches)
+            ? saved[date] : { fetchedAt: new Date().toISOString(), matches };
+        } else if (saved[date]) days[date] = saved[date];
+      } catch (error) {
+        if (saved[date]) days[date] = saved[date];
+        console.warn(`Schedule for ${date}: ${error.message}`);
+      }
+    }));
+  }
+  if (!Object.keys(days).length) throw new Error("No upcoming matches returned; keeping the previous schedule.json.");
+  await publish(file, { days: Object.fromEntries(dates.filter((date) => days[date]).map((date) => [date, days[date]])) }, previous);
+  console.log(`Checked schedules for ${Object.keys(days).length} upcoming days.`);
+}
+
+const results = await Promise.allSettled([refreshToday(), refreshVideos(), refreshWeek()]);
 for (const result of results) {
   if (result.status === "rejected") console.error(result.reason.message);
 }
