@@ -1,7 +1,7 @@
-import { cleanTitle, fan } from "../fan.js";
-import { durationLabel } from "../format.js";
-import { openLink } from "../tg.js";
-import { h, icon } from "../ui.js";
+import { cleanTitle, fan } from "../fan.js?v=my7767fa";
+import { durationLabel } from "../format.js?v=my7767fa";
+import { openLink } from "../tg.js?v=my7767fa";
+import { h, icon } from "../ui.js?v=my7767fa";
 
 export function externalLink(url, className, ...children) {
   return h("a", { class: className, href: url, target: "_blank", rel: "noopener",

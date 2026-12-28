@@ -15,16 +15,16 @@ import {
   toast,
   toggle,
   remember,
-} from "../fan.js";
-import seed from "../directory.js";
-import { key, canonical, voices, hasVoice } from "../names.js";
+} from "../fan.js?v=my7767fa";
+import seed from "../directory.js?v=my7767fa";
+import { key, canonical, voices, hasVoice } from "../names.js?v=my7767fa";
 let directory = seed;
-import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js";
-import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js";
-import { api } from "../api.js";
-import { go } from "../router.js";
-import { h, openSheet, emptyState } from "../ui.js";
-import { externalLink, playerFrame, sectionHead, videoCard } from "./shared.js";
+import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my7767fa";
+import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my7767fa";
+import { api } from "../api.js?v=my7767fa";
+import { go } from "../router.js?v=my7767fa";
+import { h, openSheet, emptyState } from "../ui.js?v=my7767fa";
+import { externalLink, playerFrame, sectionHead, videoCard } from "./shared.js?v=my7767fa";
 
 const box = (title, ...items) => h("section", { class: "fan-box" }, h("h3", {}, title), ...items);
 const note = (text) => h("p", { class: "fan-note" }, text);

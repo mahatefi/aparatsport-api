@@ -1,10 +1,10 @@
-import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js";
-import { go } from "../router.js";
-import { api } from "../api.js";
-import { loadVideos, state } from "../core.js";
-import { updatedLabel } from "../format.js";
-import { emptyState, h, icon, skeleton } from "../ui.js";
-import { externalLink, playerFrame, videoCard } from "./shared.js";
+import { cleanTitle, fan, saveButton, remember, share, actionButton } from "../fan.js?v=my7767fa";
+import { go } from "../router.js?v=my7767fa";
+import { api } from "../api.js?v=my7767fa";
+import { loadVideos, state } from "../core.js?v=my7767fa";
+import { updatedLabel } from "../format.js?v=my7767fa";
+import { emptyState, h, icon, skeleton } from "../ui.js?v=my7767fa";
+import { externalLink, playerFrame, videoCard } from "./shared.js?v=my7767fa";
 
 /** How long the embed gets to report that it loaded before we offer the site instead. */
 const IFRAME_TIMEOUT_MS = 12_000;

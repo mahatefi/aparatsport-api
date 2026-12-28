@@ -2,11 +2,11 @@
  * Shared state and the things every screen needs: the visitor, the feeds, the
  * VPN check and opening links. Imports no view, so views can import this freely.
  */
-import { api } from "./api.js";
-import { matchStatus } from "./format.js";
-import { go } from "./router.js";
-import { isPreview, openLink } from "./tg.js";
-import { h } from "./ui.js";
+import { api } from "./api.js?v=my7767fa";
+import { matchStatus } from "./format.js?v=my7767fa";
+import { go } from "./router.js?v=my7767fa";
+import { isPreview, openLink } from "./tg.js?v=my7767fa";
+import { h } from "./ui.js?v=my7767fa";
 
 const BALL = "./assets/brand/ball.svg";
 const SCHEDULE_TTL_MS = 2 * 60_000;
