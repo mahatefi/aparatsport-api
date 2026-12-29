@@ -64,6 +64,10 @@ async function refreshToday() {
     console.warn(`Home feed unavailable: ${error.message}`);
   }
   if (!groups.length) {
+    const daily = await fetchFeed("get_today_match_data").catch(() => []);
+    groups = currentGroups(daily, date, yesterday);
+  }
+  if (!groups.length) {
     const matches = await fetchFeed("get_match_list_data", { date }).catch(() => []);
     groups = currentGroups([{ title: "برنامه پخش امروز", type: "match", match_detail: matches }], date, yesterday);
   }

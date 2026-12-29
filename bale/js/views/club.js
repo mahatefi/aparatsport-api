@@ -15,16 +15,16 @@ import {
   toast,
   toggle,
   remember,
-} from "../fan.js?v=my79tvuq";
-import seed from "../directory.js?v=my79tvuq";
-import { key, canonical, voices, hasVoice } from "../names.js?v=my79tvuq";
+} from "../fan.js?v=my8lc7gq";
+import seed from "../directory.js?v=my8lc7gq";
+import { key, canonical, voices, hasVoice } from "../names.js?v=my8lc7gq";
 let directory = seed;
-import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my79tvuq";
-import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my79tvuq";
-import { api } from "../api.js?v=my79tvuq";
-import { go } from "../router.js?v=my79tvuq";
-import { h, icon, openSheet, emptyState } from "../ui.js?v=my79tvuq";
-import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my79tvuq";
+import { dayMatches, loadToday, loadVideos, matchTitle, state, avatarEl, displayName } from "../core.js?v=my8lc7gq";
+import { jalaliLabel, clockLabel, fa, matchStatus, durationLabel } from "../format.js?v=my8lc7gq";
+import { api } from "../api.js?v=my8lc7gq";
+import { go } from "../router.js?v=my8lc7gq";
+import { h, icon, openSheet, emptyState } from "../ui.js?v=my8lc7gq";
+import { externalLink, mountHighlight, sectionHead, videoCard } from "./shared.js?v=my8lc7gq";
 
 const box = (title, ...items) => h("section", { class: "fan-box" }, h("h3", {}, title), ...items);
 const note = (text) => h("p", { class: "fan-note" }, text);
@@ -61,7 +61,11 @@ export function liveView(container) {
         ),
       ),
     );
-    if (!live.length)
+    const uncertain = matches().filter(m => matchStatus(m) === "unconfirmed");
+    if (uncertain.length) page.append(box("در زمان پخش برنامه‌ریزی‌شده",
+      note("وضعیت پخش زنده هنوز تأیید نشده است."),
+      uncertain.map(m => button("بررسی پخش " + cleanTitle(matchTitle(m)), () => go("watch",{match:m})))));
+    if (!live.length && !uncertain.length)
       page.append(
         emptyState({
           icon: "tv",
@@ -382,7 +386,8 @@ export function matchView(container, { match }) {
     button("اشتراک", () => share(cleanTitle(match.title), state.config.links.site + "/m/" + match.uuid)),
   );
   const watch = button("● تماشای زنده", () => go("watch", { match }), "hot");
-  watch.hidden = matchStatus(match) !== "live";
+  watch.hidden = !["live","unconfirmed"].includes(matchStatus(match));
+  if (matchStatus(match) === "unconfirmed") watch.textContent = "بررسی پخش در آپارات اسپرت";
   const related = matches().filter(
     (m) => m.uuid !== match.uuid && (m.league === match.league || (m.sport && m.sport === match.sport)),
   );

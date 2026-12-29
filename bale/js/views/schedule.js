@@ -1,10 +1,29 @@
-import { bell } from "../fan.js?v=my79tvuq";
-import { go } from "../router.js?v=my79tvuq";
-import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js?v=my79tvuq";
-import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey } from "../format.js?v=my79tvuq";
-import { h, icon, emptyState, skeleton } from "../ui.js?v=my79tvuq";
+import { bell } from "../fan.js?v=my8lc7gq";
+import { go } from "../router.js?v=my8lc7gq";
+import { dayMatches, loadSchedule, loadToday, logoEl, matchTitle, openMatch, state } from "../core.js?v=my8lc7gq";
+import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName, shiftDateKey } from "../format.js?v=my8lc7gq";
+import { h, icon, emptyState, skeleton } from "../ui.js?v=my8lc7gq";
 
 export function scheduleView(container, params = {}) {
+  let dispose;
+  function mount() {
+    dispose?.();
+    container.replaceChildren();
+    dispose = renderSchedule(container, params, mount);
+  }
+  mount();
+  const refresh = () => { if (!document.hidden) dispose.refresh(); };
+  const timer = setInterval(refresh, 60000);
+  document.addEventListener("visibilitychange",refresh);
+  return () => {
+    dispose();
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange",refresh);
+  };
+
+}
+
+function renderSchedule(container, params, mount) {
   const today = dateKey();
   const days = Array.from({ length: (state.config.scheduleDaysAhead ?? 7) + 1 }, (_, offset) => {
     const label = jalaliLabel(shiftDateKey(today, offset));
@@ -31,26 +50,30 @@ export function scheduleView(container, params = {}) {
   ));
 
   let selected = -1;
+  let pending = 0;
 
   async function showDay(position, { retry = false } = {}) {
     if (position === selected && !retry) return;
+    const ticket = ++pending;
     selected = position;
     for (const chip of chips.children) {
       const on = Number(chip.dataset.position) === position;
       chip.classList.toggle("is-active", on);
       chip.setAttribute("aria-pressed", String(on));
     }
-    note.textContent = "";
-    list.replaceChildren(...Array.from({ length: 5 }, () => skeleton("skeleton--row")));
-
+    if (!retry || !list.querySelector(".match-row")) {
+      note.textContent = "";
+      list.replaceChildren(...Array.from({ length: 5 }, () => skeleton("skeleton--row")));
+    }
     try {
       const data = position === 0 ? await loadToday() : await loadSchedule(days[position].key);
-      if (selected !== position) return; // the visitor moved on while loading
+      if (pending !== ticket) return; // the visitor moved on while loading
       note.textContent = data.stale ? "ممکن است زمان پخش تغییر کرده باشد" : "";
       list.replaceChildren(...timeline(data, position));
-      focusMatch(params.focus);
+      if (!retry) focusMatch(params.focus);
     } catch {
-      if (selected !== position) return;
+      if (pending !== ticket) return;
+      if (retry && list.querySelector(".match-row")) return;
       list.replaceChildren(emptyState({ icon: "refresh", title: "برنامه بارگیری نشد", text: "اینترنتت رو بررسی کن و دوباره تلاش کن.", action: ["تلاش دوباره", () => showDay(position, { retry: true })] }));
     }
   }
@@ -81,6 +104,12 @@ export function scheduleView(container, params = {}) {
   }
 
   showDay(0);
+  const cleanup = () => { pending++; };
+  cleanup.refresh = () => {
+    if (today !== dateKey()) return mount();
+    if (selected === 0 || !list.querySelector(".match-row")) showDay(selected,{retry:true});
+  };
+  return cleanup;
 }
 
 function matchRow(match) {

@@ -1,9 +1,9 @@
-import { hasVoice, hasTeam } from "./names.js?v=my79tvuq";
-import { api } from "./api.js?v=my79tvuq";
-import { appPlatform, telegramUser } from "./tg.js?v=my79tvuq";
-import { h, openSheet } from "./ui.js?v=my79tvuq";
-import { fa, matchStatus, clockLabel } from "./format.js?v=my79tvuq";
-import { go } from "./router.js?v=my79tvuq";
+import { hasVoice, hasTeam } from "./names.js?v=my8lc7gq";
+import { api } from "./api.js?v=my8lc7gq";
+import { appPlatform, telegramUser } from "./tg.js?v=my8lc7gq";
+import { h, openSheet } from "./ui.js?v=my8lc7gq";
+import { fa, matchStatus, clockLabel } from "./format.js?v=my8lc7gq";
+import { go } from "./router.js?v=my8lc7gq";
 
 const platform = appPlatform();
 const bridge = platform === "bale" ? window.Bale?.WebApp : window.Telegram?.WebApp;
@@ -249,7 +249,7 @@ async function shareCard(game, choice, text, url) {
   panel.append(status, controls);
   openSheet({ title: "استوری هواداری", content: panel });
   try {
-    const { drawStory } = await import("./story.js?v=my79tvuq");
+    const { drawStory } = await import("./story.js?v=my8lc7gq");
     await drawStory(canvas, game, choice);
     status.replaceWith(canvas);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));

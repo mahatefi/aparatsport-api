@@ -162,10 +162,14 @@ export function normalizeVideos(data) {
   return { groups, ...(highlights.length && {highlights}), ...(exclusive.length && {exclusive}) };
 }
 
-export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls }) {
+export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls, readCatalog = () => [] }) {
   const cache = new Map(); // key -> { data?, fetchedAt?, expires?, inflight? }
 
   async function fetchJson(url) {
+    // Bound raw GitHub CDN staleness even around Tehran midnight.
+    if (url?.startsWith("https://raw.githubusercontent.com/mahatefi/aparatsport-api/") && !url.includes("?")) {
+      url += "?window=" + Math.floor(now() / 120000);
+    }
     const response = await fetchImpl(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { accept: "application/json" },
@@ -178,6 +182,7 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
   /** Cached fetch: concurrent callers share one request; a failure serves the stale copy. */
   async function cached(key, url, ttlMs, validate) {
     const entry = cache.get(key);
+    if (cache.size > 64) for (const [k,v] of cache) if (!v.inflight && now()-v.fetchedAt > 86400000) cache.delete(k);
     const time = now();
     if (entry?.data !== undefined && entry.expires > time) {
       return { data: entry.data, fetchedAt: entry.fetchedAt, stale: false };
@@ -193,7 +198,8 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
         return { data, fetchedAt: time, stale: false };
       },
       (error) => {
-        cache.set(key, { ...entry, inflight: undefined });
+        if (entry?.data !== undefined) cache.set(key, { ...entry, inflight: undefined });
+        else cache.delete(key);
         if (entry?.data !== undefined) return { data: entry.data, fetchedAt: entry.fetchedAt, stale: true };
         throw error;
       },
@@ -212,9 +218,12 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
    * Today from the site's home page. Its reporter information is the most
    * complete, and it carries the matches the site itself features up top.
    */
-  async function siteToday(date) {
-    const { data, fetchedAt, stale } = await cached(`site:today:${date}`, urls.site.today, TTL_MS.today, isHome);
-    const groups = normalizeSchedule(Array.isArray(data?.match) ? data.match : data).groups;
+  async function siteToday(date, url = urls.site.today) {
+    const { data, fetchedAt, stale } = await cached(`site:today:${date}:${url}`, url, TTL_MS.today, isHome);
+    const groups = normalizeSchedule(Array.isArray(data?.match) ? data.match : data).groups
+      .map(group => ({ ...group, matches: group.matches.filter(m => m.startsAt.startsWith(date) ||
+        (m.status === "live" && m.startsAt.startsWith(shiftDateKey(date,-1)) && now()-fetchedAt < BACKUP_LIVE_MAX_AGE_MS)) }))
+      .filter(group => group.matches.length);
     const byUuid = new Map(groups.flatMap((group) => group.matches).map((match) => [match.uuid, match]));
     const featured = (Array.isArray(data?.slider) ? data.slider : [])
       .map((slide) => byUuid.get(text(slide?.uuid)))
@@ -225,11 +234,13 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
   /** Any single day, as a plain list of matches. */
   async function siteDay(date) {
     const { data, fetchedAt, stale } = await cached(`site:day:${date}`, urls.site.schedule.replace("{date}", date), TTL_MS.schedule, isSchedule);
-    return { date, source: "site", fetchedAt, stale, featured: [], ...normalizeSchedule(data) };
+    const groups = normalizeSchedule(data).groups.map(group => ({ ...group,
+      matches: group.matches.filter(m => m.startsAt.startsWith(date)) })).filter(g => g.matches.length);
+    return { date, source: "site", fetchedAt, stale, featured: [], groups };
   }
 
   async function feedToday(date) {
-    const { data, fetchedAt } = await cached("feed:today", urls.fallback.today, TTL_MS.today, isSchedule);
+    const { data, fetchedAt } = await cached("feed:today:" + date, urls.fallback.today, TTL_MS.today, isSchedule);
     const time = now();
     const yesterday = shiftDateKey(date, -1);
     const times = new Map();
@@ -259,7 +270,7 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
   }
 
   async function feedDay(date) {
-    const { data, fetchedAt } = await cached("feed:schedule", urls.fallback.schedule, TTL_MS.schedule,
+    const { data, fetchedAt } = await cached("feed:schedule:" + todayKey(), urls.fallback.schedule, TTL_MS.schedule,
       (payload) => payload?.days && typeof payload.days === "object" && !Array.isArray(payload.days));
     const day = data.days[date];
     const matches = Array.isArray(day?.matches) ? day.matches.filter((match) =>
@@ -292,9 +303,57 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
     throw lastError;
   }
 
-  const today = () => {
+  // Never reuse a previous date or a cached live flag as evidence of a broadcast.
+  const saved = new Map();
+  function fallback(date, rows, fetchedAt = null) {
+    const matches = rows.filter(m => m.startsAt?.startsWith(date)).map(m => ({...m,status:"unconfirmed"}));
+    return {date, source:"cache", stale:true, fetchedAt, featured:[],
+      groups: matches.length ? [{key:"matches", title:"برنامه پخش", matches}] : []};
+  }
+
+  async function programme(date, current) {
+    let empty, failure, stale;
+    function inspect(result) {
+      if (!result.groups.length) { empty ??= result; return; }
+      if (result.source === "site" && result.stale) { stale = result; return; }
+      const rows = result.groups.flatMap(g => g.matches).filter(m => m.startsAt.startsWith(date));
+      if (rows.length) saved.set(date, {rows, at:result.fetchedAt});
+      return result;
+    }
+    for (const key of saved.keys()) if (key < todayKey()) saved.delete(key);
+    try {
+      const first = inspect(await (current ? siteToday(date) : siteDay(date)));
+      if (first) return first;
+    } catch (e) { failure = e; }
+
+    // One timeout window for all secondary sources, preserving priority.
+    const sources = current ? [feedToday(date), siteDay(date)] : [];
+    if (current && urls.site.today.endsWith("/get_home_data?device_type=website")) {
+      sources.unshift(siteToday(date, urls.site.today.replace("get_home_data?device_type=website","get_today_match_data")));
+    }
+    if (urls.fallback.schedule) sources.push(feedDay(date));
+    const pending = sources.map(source => source.catch(error => ({error})));
+    for (const candidate of pending) {
+      const result = await candidate;
+      if (result.error) { failure = result.error; continue; }
+      if (current && result.source === "feed") {
+        for (const group of result.groups) for (const m of group.matches) m.status ??= "unconfirmed";
+      }
+      const day = inspect(result);
+      if (day) return day;
+    }
+    const last = saved.get(date);
+    const copy = fallback(date, last?.rows ?? stale?.groups.flatMap(g=>g.matches) ?? readCatalog(date), last?.at ?? stale?.fetchedAt);
+    if (copy.groups.length) return copy;
+    if (empty) return empty;
+    if (stale) return copy;
+    throw failure;
+  }
+
+  const today = async () => {
     const date = todayKey();
-    return firstPopulated([() => siteToday(date), () => feedToday(date), () => siteDay(date)]);
+    const day = await programme(date, true);
+    return date === todayKey() ? day : programme(todayKey(), true);
   };
 
   return {
@@ -304,9 +363,7 @@ export function createFeeds({ fetchImpl = fetch, now = () => Date.now(), urls })
 
     async schedule(date) {
       if (date === todayKey()) return today();
-      return urls.fallback.schedule
-        ? firstPopulated([() => siteDay(date), () => feedDay(date)])
-        : siteDay(date);
+      return programme(date, false);
     },
   };
 }

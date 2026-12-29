@@ -1,12 +1,12 @@
-import { api } from "../api.js?v=my79tvuq";
-import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js?v=my79tvuq";
-import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js?v=my79tvuq";
-import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js?v=my79tvuq";
-import { go } from "../router.js?v=my79tvuq";
-import { SOCIAL_PATHS } from "../social.js?v=my79tvuq";
-import { openLink } from "../tg.js?v=my79tvuq";
-import { brandGlyph, emptyState, h, icon, skeleton } from "../ui.js?v=my79tvuq";
-import { externalLink, gameClubLogo, sectionHead, videoCard } from "./shared.js?v=my79tvuq";
+import { api } from "../api.js?v=my8lc7gq";
+import { canVote, follows, poll, gameRow, fan, actionButton } from "../fan.js?v=my8lc7gq";
+import { dayMatches, loadToday, loadVideos, matchTitle, openMatch, sliderMatches, state } from "../core.js?v=my8lc7gq";
+import { clockLabel, dateKey, fa, jalaliLabel, matchStatus, reporterName } from "../format.js?v=my8lc7gq";
+import { go } from "../router.js?v=my8lc7gq";
+import { SOCIAL_PATHS } from "../social.js?v=my8lc7gq";
+import { openLink } from "../tg.js?v=my8lc7gq";
+import { brandGlyph, emptyState, h, icon, skeleton } from "../ui.js?v=my8lc7gq";
+import { externalLink, gameClubLogo, sectionHead, videoCard } from "./shared.js?v=my8lc7gq";
 
 const AUTOPLAY_MS = 6000;
 const RESUME_AFTER_MS = 8000;
@@ -117,13 +117,18 @@ export function homeView(container) {
       h("span", {}, label));
   };
 
-  const date = jalaliLabel(dateKey());
+  const dateLabel = h("p", { class: "home-intro__date" });
+  function updateDate() {
+    const date = jalaliLabel(dateKey());
+    dateLabel.textContent = date.weekday + "، " + fa(date.day) + " " + date.month;
+  }
+  updateDate();
   container.append(
     h(
       "section",
       { class: "page home" },
       h("section", { class: "home-intro" },
-        h("div", {}, h("p", { class: "home-intro__date" }, `${date.weekday}، ${fa(date.day)} ${date.month}`),
+        h("div", {}, dateLabel,
           h("h1", {}, "بازی‌های امروز")),
         h("button", { class: "home-intro__link", type: "button", dataset: { track: "home_schedule" }, onclick: () => go("schedule") }, icon("calendar"), "برنامه")),
       featured,
@@ -144,7 +149,7 @@ export function homeView(container) {
     ),
   );
 
-  const onToday = () => { drawHero(); drawLive(); };
+  const onToday = () => { updateDate(); drawHero(); drawLive(); };
   const onVideos = () => drawStrip();
   const refresh = () => { if (!document.hidden) loadToday().catch(() => {}); };
   const refreshTimer = setInterval(refresh, REFRESH_MS);

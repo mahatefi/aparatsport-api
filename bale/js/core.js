@@ -2,11 +2,11 @@
  * Shared state and the things every screen needs: the visitor, the feeds, the
  * VPN check and opening links. Imports no view, so views can import this freely.
  */
-import { api } from "./api.js?v=my79tvuq";
-import { matchStatus } from "./format.js?v=my79tvuq";
-import { go } from "./router.js?v=my79tvuq";
-import { isPreview, openLink } from "./tg.js?v=my79tvuq";
-import { h } from "./ui.js?v=my79tvuq";
+import { api } from "./api.js?v=my8lc7gq";
+import { dateKey, matchStatus } from "./format.js?v=my8lc7gq";
+import { go } from "./router.js?v=my8lc7gq";
+import { isPreview, openLink } from "./tg.js?v=my8lc7gq";
+import { h } from "./ui.js?v=my8lc7gq";
 
 const BALL = "./assets/brand/ball.svg";
 const SCHEDULE_TTL_MS = 2 * 60_000;
@@ -37,10 +37,17 @@ function loadOnce(dataKey, requestKey, path) {
     state[`${dataKey}Failed`] = false;
     state[requestKey] = api(path, { timeoutMs: 16_000 })
       .then((data) => {
+        if (dataKey === "today" && data.date === state.today?.date &&
+            !data.groups?.length && state.today.groups?.length) {
+          state.today = { ...state.today, stale:true, groups:state.today.groups.map(g=>({...g,
+            matches:g.matches.filter(m=>m.startsAt.startsWith(data.date)).map(m=>({...m,status:"unconfirmed"}))})) };
+          return state.today;
+        }
         state[dataKey] = data;
         return data;
       })
       .catch((error) => {
+        if (dataKey === "today" && state.today?.date !== dateKey()) state.today = null;
         state[`${dataKey}Failed`] = true;
         throw error;
       })
@@ -62,7 +69,7 @@ export async function loadSchedule(date) {
   const cached = state.schedule.get(date);
   if (cached && Date.now() - cached.at < SCHEDULE_TTL_MS) return cached.data;
   const data = await api(`/api/feed/schedule?date=${encodeURIComponent(date)}`);
-  state.schedule.set(date, { at: Date.now(), data });
+  if (data.groups?.length) state.schedule.set(date, { at: Date.now(), data });
   return data;
 }
 
