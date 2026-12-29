@@ -2,6 +2,8 @@ name: Refresh Aparat Sport feeds
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
 
 permissions:
   contents: write
